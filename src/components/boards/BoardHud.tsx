@@ -41,7 +41,7 @@ type SheetData = {
   equipment: {equipment_id: string; item_name: string}[];
 };
 
-export default function BoardHud({characters,sessionId,onRoll,vitals,activeCreatureId,onSaveCast}: {onSaveCast?:(cast:SaveCast)=>void;activeCreatureId?:string;characters: BoardCharacter[];sessionId?:string;onRoll:(r:RollEntry)=>void;vitals:Record<string,Vital>}) {
+export default function BoardHud({characters,sessionId,boardId,onRoll,vitals,activeCreatureId,onSaveCast}: {onSaveCast?:(cast:SaveCast)=>void;activeCreatureId?:string;characters: BoardCharacter[];sessionId?:string;boardId?:string;onRoll:(r:RollEntry)=>void;vitals:Record<string,Vital>}) {
   const [db] = useState(createClient);
   const [selectedId, setSelectedId] = useState('');
   const [menu, setMenu] = useState('');
@@ -112,7 +112,7 @@ export default function BoardHud({characters,sessionId,onRoll,vitals,activeCreat
   function insertDamageType(q:QuickRoll,type:string){const el=damageInput.current;const start=document.activeElement===el?(el?.selectionStart??q.damage.length):q.damage.length,end=document.activeElement===el?(el?.selectionEnd??start):start;const tag=`(${normalizeTag(type)})`;const value=q.damage.slice(0,start)+tag+q.damage.slice(end);D({...q,damage:value});requestAnimationFrame(()=>{el?.focus();el?.setSelectionRange(start+tag.length,start+tag.length)});}
   const rows = useMemo<{name:string;bonus:number;damage?:string;description?:string}[]>(() => {
     if(creature&&menu==='Salvaciones')return abilityLabels.map((name,i)=>({name,bonus:creature.saves[i]}));
-    if(creature&&menu==='Competencias')return Object.entries(skillStats).map(([name,i])=>({name,bonus:mod(creature.scores[i]??10)}));
+    if(creature&&menu==='Competencias')return [{name:'Iniciativa',bonus:mod(creature.scores[1]??10)},...abilityLabels.map((name,i)=>({name,bonus:mod(creature.scores[i]??10)})),...Object.entries(skillStats).map(([name,i])=>({name,bonus:mod(creature.scores[i]??10)}))];
     if (!data || !character) return [] as {name: string; bonus: number; damage?: string;description?:string}[];
 
     const {origin, levels, overrides} = data;
@@ -130,13 +130,13 @@ export default function BoardHud({characters,sessionId,onRoll,vitals,activeCreat
     }
 
     if (menu === 'Competencias') {
-      return Object.entries(skillStats).map(([name, abilityIndex]) => ({
+      return [{name:"Iniciativa",bonus:overrides.initiative??mod(scores[1])},...abilities.map((name,i)=>({name,bonus:mod(scores[i])})),...Object.entries(skillStats).map(([name, abilityIndex]) => ({
         name,
         bonus:
           overrides[`skill:${name}`] ??
           (mod(scores[abilityIndex]) +
             (origin.skills.includes(name) || backgrounds[origin.background]?.skills.includes(name) ? prof : 0)),
-      }));
+      }))];
     }
 
     if (menu === 'Tiradas') {
@@ -169,6 +169,7 @@ export default function BoardHud({characters,sessionId,onRoll,vitals,activeCreat
 
   async function rollDice(name: string, bonus: number, description?:string, attackExpression?:string, iconPath?:string,kindOverride?:string) {
     if (!character || !Number.isInteger(bonus)) return;
+    if(name==='Iniciativa'&&menu==='Competencias'&&(sessionId||boardId)){const {data,error}=await db.rpc('exodo_turn_roll',{bid:boardId||null,sid:sessionId||null,cid:character.id,bonus_arg:bonus,mode_arg:mode});setRoll(error?error.message:`Iniciativa: ${data.total}`);window.dispatchEvent(new Event('exodo-turn-refresh'));return;}
     const kind=kindOverride||(menu==='Tiradas'?'Ataque':menu==='Salvaciones'?'Salvación':'Prueba de habilidad');
     const expression=attackExpression?.trim();
     const label=[`${kind}: ${name}`,expression?`Fórmula de ataque: ${expression}`:undefined,iconPath?`Icono de tirada: ${iconPath}`:undefined,description].filter(Boolean).join("\n");
