@@ -226,3 +226,17 @@
 .xb-damage-applied-inline{display:grid;gap:3px;border-top:1px solid #ffffff30;padding:5px 0 0;margin-top:4px;font-size:11px;cursor:default;min-width:0}.xb-damage-applied-inline>div{display:flex;align-items:center;justify-content:space-between;gap:5px}.xb-damage-applied-inline span{overflow-wrap:anywhere;min-width:0}.xb-damage-applied-inline strong{white-space:nowrap;color:#eee}.xb-damage-adjust-buttons{justify-content:flex-end!important}.xb-damage-adjust-buttons button{min-height:20px!important;padding:1px 8px!important;font-size:11px!important;background:#111!important;color:#eee!important;border:1px solid #666!important;border-radius:3px!important}.xb-damage-adjust-buttons button[aria-pressed=true]{background:#ddd!important;color:#111!important}.xb-damage-adjust-buttons button:disabled{opacity:.45}
 
 .xb-resistance-icons{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}.xb-resistance-icons:empty{display:none}.xb-resistance-list{display:grid;gap:4px}.xb-resistance-list>button{display:flex;align-items:center;gap:8px;background:#101010;border:1px solid #444;color:#eee;padding:7px;border-radius:3px}.xb-resistance-list>button>span:nth-child(2){flex:1;text-align:left}.xb-resistance-list>button[aria-pressed=true]{border-color:#ddd;background:#292929}.xb-resistance-list>button[aria-pressed=false] .xb-type-symbol{opacity:.4}.xb-sheet-resistances{padding:8px;max-width:340px}.xb-sheet-resistances summary{cursor:pointer}.xb-resistance-calc{display:block;font-size:11px;color:#ddd;line-height:1.4}
+
+/* v54: single camera transform, no browser image drag or piece interpolation */
+.xb-player .xb-world{overflow:visible;outline:none;transition:none!important;user-select:none;-webkit-user-select:none}
+.xb-player .xb-piece{transition:none!important;animation:none!important;user-select:none;-webkit-user-select:none}
+.xb-player .xb-piece img{-webkit-user-drag:none;user-select:none;pointer-events:none}
+.xb-player .xb-token-vitals{overflow:visible;pointer-events:none}
+.xb-player .xb-vital-edit:disabled{opacity:1!important;visibility:visible!important}
+.xb-player .xb-view{isolation:isolate;overflow:hidden;touch-action:none}
+/* 55: no native map dragging or persistent camera outline. */
+.xb-player .xb-view,.xb-player .xb-world,.xb-player .xb-piece.map{outline:0!important;box-shadow:none!important;transition:none!important;animation:none!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.xb-player .xb-piece.map{border:0!important;background-color:transparent!important;pointer-events:none!important;cursor:default!important}
+.xb-player .xb-piece.map img{display:block;outline:none!important;border:0!important;box-shadow:none!important;-webkit-user-drag:none;pointer-events:none}
+.xb-player .xb-world{left:0;top:0;will-change:transform}
+.xb-player .xb-boundary,.xb-player .xb-outside{display:none!important}
