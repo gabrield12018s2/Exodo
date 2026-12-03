@@ -58,12 +58,14 @@ import { Ranking } from "@/components/characters/Equipment";
 import DmRanking from "@/components/missions/DmRanking";
 import Missions from "@/components/missions/Missions";
 import {listCharacters, type Character} from "@/lib/characters";
+import {listTeams, teamColor, type Team} from "@/lib/communityTeams";
 import {createClient} from "@/lib/supabase/client";
 import SheetStarter from "@/components/characters/SheetStarter";
 import Characters from "@/components/characters/Characters";
 import CharacterRules from "@/components/characters/CharacterRules";
 import Guide from "@/components/guide/Guide";
 import Market from "@/components/market/Market";
+import {Bank,RestrictionsPanel} from "@/components/economy/OwnerTools";
 import Treasury from "@/components/economy/Treasury";
 import { OfficialButton } from "@/components/official/OfficialPanel";
 import InviteModal from "@/components/InviteModal";
@@ -186,6 +188,7 @@ export default function CommunityApp({
     } catch(e) {if(sheetScope.current===scope)setSheetListError(e&&typeof e==='object'&&'message' in e?String(e.message):'No se pudieron cargar las hojas.');}
   }
   useEffect(()=>{sheetScope.current=sheetScopeKey;setMySheets([]);setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSheetFolderClosed(false);setSheetListError("");void refreshMySheets();return()=>{sheetScope.current="";};},[sheetScopeKey]);
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const id=params.get('personaje');if(!id||params.get('community')!==community.id)return;let alive=true;void listCharacters(community.id).then(rows=>{if(!alive)return;const c=rows.find(x=>x.id===id&&!x.is_archived);if(c){setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(c);setSheetFolderClosed(false);}else setSheetListError('No se encontró la hoja solicitada.');}).catch(()=>{if(alive)setSheetListError('No se pudo abrir la hoja solicitada.');});return()=>{alive=false};},[community.id]);
   function openSheet(c:Character){setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(c);setSheetFolderClosed(false);void refreshMySheets();if(window.innerWidth<=500)setSidebarOpen(false);}
   const [collapsedCategories, setCollapsedCategories] =
     useState<string[]>([]);
@@ -199,6 +202,15 @@ export default function CommunityApp({
   const [profileOpen, setProfileOpen] = useState(false);
 
   const [settingsSection, setSettingsSection] = useState<Section | null>(null);
+  const [memberTeams, setMemberTeams] = useState<Team[]>([]);
+  useEffect(() => {
+    let active = true;
+    const load = () => listTeams(community.id).then(rows => { if(active) setMemberTeams(rows); }).catch(() => { if(active) setMemberTeams([]); });
+    void load();
+    const timer = window.setInterval(load, 10000);
+    window.addEventListener("focus", load);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", load); };
+  }, [community.id, settingsSection]);
   const [communityMenuOpen, setCommunityMenuOpen] = useState(false);
 
   const [loading, setLoading] =
@@ -435,6 +447,8 @@ export default function CommunityApp({
     (member) => member.role === "player"
   );
 
+  const visibleTeams = memberTeams.filter(t => t.community_id === community.id);
+  const unassignedPlayers = players.filter(m => !visibleTeams.some(t => t.member_ids.includes(m.user_id)));
   function renderMember(member: CommunityMember) {
     const isStaff = member.role !== "player";
     const name = member.profile?.display_name || member.profile?.username ||
@@ -452,8 +466,11 @@ export default function CommunityApp({
               onError={(event) => { event.currentTarget.style.display = "none"; }} />
           )}
         </div>
-        <div className="member-info">
-          <span className={isStaff ? "dm-name" : undefined}>{name}</span>
+        <div className="member-info" style={{minWidth:0,flex:1}}>
+          <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:4}}>
+            <span className={isStaff ? "dm-name" : undefined} style={{overflowWrap:"anywhere"}}>{name}</span>
+            {visibleTeams.filter(t=>t.member_ids.includes(member.user_id)).map(t=><span key={t.id} title={t.name} style={{fontSize:10,lineHeight:1.3,padding:"2px 6px",borderRadius:999,border:`1px solid ${teamColor(t.color)}`,background:`${teamColor(t.color)}20`,color:teamColor(t.color),fontWeight:600,overflowWrap:"anywhere",maxWidth:"100%"}}>{t.name}</span>)}
+          </div>
           <small>{roleNames[member.role]}</small>
         </div>
       </div>
@@ -571,15 +588,15 @@ export default function CommunityApp({
             </div>
           )}
 
+          <nav className="navigation" aria-busy={orderBusy}>
           {isAdmin && !loading && !error && !communityMenuOpen && (
-            <div className="community-admin-actions">
+            <div className="community-admin-actions" style={{padding: "0 0 10px"}}>
               <button className="invite-button" onClick={() => setInviteOpen(true)}>
                 <UserPlus size={17} /> Invitar jugadores
               </button>
             </div>
           )}
 
-          <nav className="navigation" aria-busy={orderBusy}>
             {orderBusy && <p className="navigation-order-status" role="status">Guardando orden...</p>}
             {orderError && <p className="exodo-form-error" role="alert">{orderError}</p>}
 
@@ -656,6 +673,7 @@ export default function CommunityApp({
                   );
                 })}
 
+                {role==='owner'&&<div className="channel-group"><div className="group-title">PROPIETARIO</div>{[['owner-restrictions','Restricciones'],['owner-bank','Banco']].map(([id,name])=><button key={id} className={`channel ${!activeSheet&&!boardsOpen&&selectedChannel?.id===id?'selected':''}`} onClick={()=>{setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSelectedChannel({id,name,type:'character_rules',community_id:community.id,category_id:null,description:'',position:0,external_url:null,created_at:'',updated_at:''});if(window.innerWidth<=500)setSidebarOpen(false)}}><Shield size={17}/><span>{name}</span></button>)}</div>}
                 <div className="channel-group ex-my-sheets">
                   <button className="group-title category-toggle" onClick={()=>setSheetFolderClosed(v=>!v)} aria-expanded={!sheetFolderClosed}>{sheetFolderClosed?<ChevronRight size={12}/>:<ChevronDown size={12}/>}<span>Mis hojas</span></button>
                   {!sheetFolderClosed&&<>{sheetListError?<button className="channel" onClick={()=>void refreshMySheets()}>Reintentar carga</button>:mySheets.length===0?<small className="ex-sheet-empty">Sin hojas todavía</small>:mySheets.map(c=><button key={c.id} className={`channel ${activeSheet?.id===c.id?'selected':''}`} onClick={()=>openSheet(c)}><ScrollText size={17}/><span>{c.name}</span></button>)}</>}
@@ -812,6 +830,10 @@ export default function CommunityApp({
           <Characters key={`${community.id}:${user.id}`} communityId={community.id} userId={user.id} role={role} members={members} onOpenSheet={openSheet} onCharactersChanged={()=>void refreshMySheets()} />
         ) : (selectedChannel.type === "shop" || selectedChannel.type === "general_shop" || selectedChannel.type === "inventory") && role ? (
           <Market key={`${community.id}:${user.id}:${selectedChannel.type}`} communityId={community.id} userId={user.id} role={role} members={members} mode={selectedChannel.type} />
+        ) : selectedChannel.id === "owner-restrictions" && role === "owner" ? (
+          <RestrictionsPanel key={community.id} communityId={community.id}/>
+        ) : selectedChannel.id === "owner-bank" && role === "owner" ? (
+          <Bank key={community.id} communityId={community.id} members={members}/>
         ) : selectedChannel.type === "character_rules" && role === "owner" ? (
           <CharacterRules key={community.id} communityId={community.id} />
         ) : selectedChannel.type === "treasury" && role === "owner" ? (
@@ -932,9 +954,12 @@ export default function CommunityApp({
 
         {staff.map(renderMember)}
 
-        <h3>AVENTUREROS — {players.length}</h3>
-
-        {players.map(renderMember)}
+        {visibleTeams.map(t => {
+          const group = players.filter(m => t.member_ids.includes(m.user_id));
+          if (!group.length) return null;
+          return <section key={t.id} style={{marginTop:12}}><h3 style={{color:teamColor(t.color),borderLeft:`3px solid ${teamColor(t.color)}`,paddingLeft:8}}>{t.name.toUpperCase()} — {group.length}</h3>{group.map(renderMember)}</section>;
+        })}
+        {(unassignedPlayers.length > 0 || !visibleTeams.length) && <section><h3>{visibleTeams.length ? "SIN EQUIPO" : "AVENTUREROS"} — {unassignedPlayers.length}</h3>{unassignedPlayers.map(renderMember)}</section>}
 
       </aside>
 

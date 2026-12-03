@@ -358,3 +358,21 @@
 .ps-sheet .ps-spell-inspector .ps-prep-list button{min-height:34px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .ps-sheet .ps-spell-inspector input,.ps-sheet .ps-spell-inspector select{width:100%;min-width:0;box-sizing:border-box}
 .ps-inspector-preview{border-top:1px solid #51483b;padding-top:10px;overflow-wrap:anywhere}
+
+.ps-manual-spells{display:grid;gap:8px;margin:10px 0}.ps-manual-spells label{display:flex;gap:8px;align-items:center}.ps-manual-spells .ps-prep-list{max-height:280px;overflow:auto}
+
+/* v0.8.8.62: galería desde el retrato y controles compactos de edición. */
+.ps-sheet button.ps-portrait-trigger{position:relative;padding:0;cursor:pointer;flex-shrink:0;color:inherit;appearance:none;}
+.ps-sheet .ps-portrait-trigger .ps-portrait-overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0009;color:#fff;opacity:0;transition:opacity .15s ease;pointer-events:none;}
+.ps-sheet .ps-portrait-trigger:hover .ps-portrait-overlay,.ps-sheet .ps-portrait-trigger:focus-visible .ps-portrait-overlay{opacity:1;}
+.ps-sheet .ps-portrait-trigger:focus-visible{outline:2px solid #c9b38a;outline-offset:2px;}
+.ps-sheet .ps-edit-controls{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+.ps-sheet .ps-header-actions .ps-edit-switch,.ps-sheet .ps-header-actions .ps-edit-icon{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:4px 6px;min-height:26px;border:1px solid #48434a;border-radius:6px;background:#202128;color:#bcb7ad;}
+.ps-sheet .ps-edit-track{display:block;width:24px;height:13px;padding:2px;box-sizing:border-box;border-radius:20px;background:#4a4a50;}
+.ps-sheet .ps-edit-track>span{display:block;width:9px;height:9px;border-radius:50%;background:#d8d5cf;transition:transform .15s ease;}
+.ps-sheet .ps-edit-switch[aria-checked="true"]{border-color:#a69a7a;color:#e7d4ad;}
+.ps-sheet .ps-edit-switch[aria-checked="true"] .ps-edit-track{background:#827252;}
+.ps-sheet .ps-edit-switch[aria-checked="true"] .ps-edit-track>span{transform:translateX(11px);}
+.ps-sheet .ps-header-actions .ps-edit-save{color:#b7d4ac;border-color:#62755b;}
+.ps-sheet .ps-edit-controls button:focus-visible{outline:2px solid #c9b38a;outline-offset:2px;}
+@media (hover:none){.ps-sheet .ps-portrait-trigger .ps-portrait-overlay{inset:auto 0 0 auto;padding:3px;opacity:1;border-radius:5px 0 0 0;}}

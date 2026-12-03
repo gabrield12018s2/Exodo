@@ -1,0 +1,3 @@
+.xb-dm-board>.xb-files,.xb-dm-board>.xb-pages{top:10px;max-height:calc(100% - 24px)}
+.xb-dm-board>.xb-modal-back:has(>.xb-creature),.xb-dm-board>.xb-modal-back:has(>.xb-config){padding-top:10px}
+.xb-dm-board>.xb-modal-back>.xb-creature,.xb-dm-board>.xb-modal-back>.xb-config{max-height:calc(100dvh - 24px)}
