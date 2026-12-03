@@ -1,7 +1,20 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
+import {createPortal} from 'react-dom';
 import {createClient} from '@/lib/supabase/client';
 type Entry={id:string;name:string;total:number};type State={active:boolean;round:number;current:string|null;entries:Entry[]};type Props={boardId?:string;sessionId?:string;dm?:boolean};
 function useTurns({boardId,sessionId}:Props){const [db]=useState(createClient),[state,S]=useState<State|null>(null),[error,E]=useState(''),[busy,B]=useState(false);useEffect(()=>{let alive=true;async function load(){if(!boardId&&!sessionId)return;const {data,error}=await db.rpc('exodo_turn_read',{bid:boardId||null,sid:sessionId||null});if(alive){if(error)E(error.message);else{S(data);E('')}}}void load();const timer=setInterval(load,1500);window.addEventListener('exodo-turn-refresh',load);return()=>{alive=false;clearInterval(timer);window.removeEventListener('exodo-turn-refresh',load)}},[db,boardId,sessionId]);async function action(cmd:string){if(busy)return;B(true);try{const {data,error}=await db.rpc('exodo_turn_command',{bid:boardId||null,sid:sessionId||null,cmd});if(error)E(error.message);else{S(data);window.dispatchEvent(new Event('exodo-turn-refresh'))}}finally{B(false)}}return {state,error,busy,action};}
 export function TurnControl(props:Props){const {state,error,busy,action}=useTurns(props);return <><button disabled={busy} onClick={()=>void action(state?.active?'end':'start')}>{state?.active?'Finalizar turnos':'Iniciar turnos'}</button>{error&&<small title={error}>Error turnos</small>}</>}
-export default function TurnOrder(props:Props){const {state,error,busy,action}=useTurns(props);if(!state?.active)return null;return <section className="xb-turn-order"><strong>Turnos · Ronda {state.round}</strong>{state.entries.map(r=><div key={r.id} className={state.current===r.id?'current':''}><span>{r.name}</span><b>{r.total}</b></div>)}{!state.entries.length&&<small>Lanza iniciativas</small>}{props.dm&&<nav><button disabled={busy} onClick={()=>void action('prev')}>‹</button><button disabled={busy} onClick={()=>void action('next')}>Siguiente ›</button></nav>}{error&&<small>{error}</small>}</section>}
+export default function TurnOrder(props:Props){
+ const {state,error,busy,action}=useTurns(props);
+ const [position,P]=useState({x:110,y:85});
+ const panel=useRef<HTMLElement|null>(null);
+ const drag=useRef<{id:number;dx:number;dy:number}|null>(null);
+ function clamp(x:number,y:number){const w=panel.current?.offsetWidth??220;return {x:Math.max(0,Math.min(x,window.innerWidth-w)),y:Math.max(0,Math.min(y,window.innerHeight-44))};}
+ useEffect(()=>{const resize=()=>P(p=>clamp(p.x,p.y));window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize)},[]);
+ if(!state?.active||typeof document==='undefined')return null;
+ return createPortal(<section ref={panel} className="xb-turn-order xb-turn-floating" style={{left:position.x,top:position.y}} onPointerDown={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+ <header className="xb-turn-drag" title="Arrastrar ventana" onPointerDown={e=>{if(e.button!==0)return;e.preventDefault();drag.current={id:e.pointerId,dx:e.clientX-position.x,dy:e.clientY-position.y};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{const d=drag.current;if(d?.id===e.pointerId)P(clamp(e.clientX-d.dx,e.clientY-d.dy))}} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}} onLostPointerCapture={()=>{drag.current=null}}><span>⠿ Turnos</span><small>Ronda {state.round}</small></header>
+ <div className="xb-turn-entries">{state.entries.map(r=><div key={r.id} className={state.current===r.id?'current':''}><span>{r.name}</span><b>{r.total}</b></div>)}{!state.entries.length&&<small>Lanza iniciativas</small>}</div>
+ {props.dm&&<nav><button disabled={busy} onClick={()=>void action('prev')}>‹</button><button disabled={busy} onClick={()=>void action('next')}>Siguiente ›</button></nav>}{error&&<small>{error}</small>}</section>,document.body);
+}
