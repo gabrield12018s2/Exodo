@@ -180,7 +180,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     if (sessionId) {
       const {data,error}=await db.rpc('exodo_submit_roll',{s:sessionId,r:character.id,label,modifier:bonus,roll_mode:mode});
       if(error){setRoll(error.message);return;}
-      setRoll(`${name}: ${data.total}`);return;
+      if(data?.id&&Array.isArray(data.dice))onRoll(data as RollEntry);window.dispatchEvent(new Event("exodo-roll-refresh"));setRoll(`${name}: ${data.total}`);return;
     }
     const a=1+Math.floor(Math.random()*20), b=1+Math.floor(Math.random()*20);
     const value=mode==='adv'?Math.max(a,b):mode==='dis'?Math.min(a,b):a;
@@ -188,7 +188,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     onRoll(entry);setRoll(`${name}: ${entry.total}`);
   }
 
-  async function rollDamage(name:string,formula:string,description?:string,damageType?:string,iconPath?:string){if(!character)return;const f=parseDamage(formula);if(!f){setRoll('Fórmula no válida: '+formula);return}const damageGroups=f.groups.map(g=>({...g,dice:Array.from({length:g.count},()=>1+Math.floor(Math.random()*g.sides))}));const dice=damageGroups.flatMap(g=>g.dice);const total=dice.reduce((a,b)=>a+b,0)+f.bonus;const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:[`Daño: ${name}`,iconPath?`Icono de tirada: ${iconPath}`:undefined,description].filter(Boolean).join('\n'),mode:'damage',dice,bonus:f.bonus,total,created_at:new Date().toISOString(),formula,damageType,damageGroups};if(sessionId){const {error}=await db.rpc("exodo_damage_roll_publish",{s:sessionId,entry});if(error){setRoll(error.message);return;}}else onRoll(entry);setRoll(`${name}: ${total}`)}
+  async function rollDamage(name:string,formula:string,description?:string,damageType?:string,iconPath?:string){if(!character)return;const f=parseDamage(formula);if(!f){setRoll('Fórmula no válida: '+formula);return}const damageGroups=f.groups.map(g=>({...g,dice:Array.from({length:g.count},()=>1+Math.floor(Math.random()*g.sides))}));const dice=damageGroups.flatMap(g=>g.dice);const total=dice.reduce((a,b)=>a+b,0)+f.bonus;const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:[`Daño: ${name}`,iconPath?`Icono de tirada: ${iconPath}`:undefined,description].filter(Boolean).join('\n'),mode:'damage',dice,bonus:f.bonus,total,created_at:new Date().toISOString(),formula,damageType,damageGroups};if(sessionId){const {data,error}=await db.rpc("exodo_damage_roll_publish",{s:sessionId,entry});if(error){setRoll(error.message);return;}onRoll(data?.id?data as RollEntry:entry);window.dispatchEvent(new Event("exodo-roll-refresh"));}else onRoll(entry);setRoll(`${name}: ${total}`)}
   return (
     <div className="xb-hud">
       {activeCreatureId===character.id&&creature&&<div className="xb-creature-saves"><div className="xb-creature-saves-head"><strong>{character.name} · Salvaciones</strong><select aria-label="Modo de salvación" value={mode} onChange={e=>setMode(e.target.value)}><option value="normal">Normal</option><option value="adv">Ventaja</option><option value="dis">Desventaja</option></select></div><div className="xb-creature-saves-grid">{abilityLabels.map((a,i)=><button key={a} onClick={()=>void rollDice(a,creature.saves[i],undefined,undefined,undefined,'Salvación')}><small>{a}</small><strong>{signed(creature.saves[i])}</strong></button>)}</div></div>}
