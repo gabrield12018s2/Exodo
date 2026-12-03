@@ -1,0 +1,4 @@
+Requiere v0.6 y SQL 12.2 / 12.3 instalados. Detener servidor y guardar copia de seguridad. Descomprimir ZIP fuera del proyecto. Desde PowerShell dentro de carpeta extraida ejecutar:
+powershell -ExecutionPolicy Bypass -File .\Instalar-v061.ps1 -Proyecto 'C:\Users\Gabo\exodo\exodo'
+El instalador agrega ranking a ChannelType y lista de canales sin reemplazar esos archivos completos, y copia los cinco archivos incluidos. Luego desde proyecto npm run build y npm run dev -- --port 3001.
+Pruebas: asignar objeto, intentar duplicar en otro personaje, quitar, verificar inventario y ranking; editar precio, eliminar personaje, consumir unidades libres. SQL impide retirar unidades asignadas. No se ha probado contra Supabase real.

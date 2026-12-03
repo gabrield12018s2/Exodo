@@ -53,10 +53,15 @@ import type {
   Profile,
 } from "@/lib/communities";
 
+import BoardDirectory from "@/components/boards/BoardDirectory";
 import { Ranking } from "@/components/characters/Equipment";
 import DmRanking from "@/components/missions/DmRanking";
 import Missions from "@/components/missions/Missions";
+import {listCharacters, type Character} from "@/lib/characters";
+import {createClient} from "@/lib/supabase/client";
+import SheetStarter from "@/components/characters/SheetStarter";
 import Characters from "@/components/characters/Characters";
+import CharacterRules from "@/components/characters/CharacterRules";
 import Guide from "@/components/guide/Guide";
 import Market from "@/components/market/Market";
 import Treasury from "@/components/economy/Treasury";
@@ -83,6 +88,7 @@ const channelIcons = {
   general_shop: Store,
   inventory: Backpack,
   treasury: Coins,
+  character_rules: Settings,
   wiki: BookOpen,
   guide: BookOpen,
   maps: Map,
@@ -111,6 +117,7 @@ const moduleDescriptions: Record<ChannelType, string> = {
   general_shop: "Explora los catálogos de la Tienda General.",
   inventory: "Consulta tus objetos adquiridos.",
   treasury: "Administra tu oro y transacciones.",
+  character_rules: "Configura las reglas de personajes.",
   guide: "Conoce cómo funciona la comunidad.",
   wiki: "Descubre las historias y reglas del mundo.",
   maps: "Explora las regiones de la campaña.",
@@ -161,6 +168,25 @@ export default function CommunityApp({
   const [selectedChannel, setSelectedChannel] =
     useState<Channel | null>(null);
 
+  const [mySheets, setMySheets] = useState<Character[]>([]);
+  const [boardsOpen,setBoardsOpen]=useState(false);
+  const [liveBoardsOpen,setLiveBoardsOpen]=useState(false);
+  const [activeSheet, setActiveSheet] = useState<Character|null>(null);
+  const [sheetFolderClosed, setSheetFolderClosed] = useState(false);
+  const [sheetListError, setSheetListError] = useState("");
+  const sheetScope = useRef("");
+  const sheetScopeKey = `${community.id}:${user.id}`;
+  async function refreshMySheets() {
+    const scope = sheetScopeKey;
+    try {
+      const own = (await listCharacters(community.id)).filter(c=>c.user_id===user.id&&!c.is_archived);
+      const db=createClient(); const ids=new Set<string>();
+      for(let i=0;i<own.length;i+=100){const q=await db.from('character_sheets').select('character_id').in('character_id',own.slice(i,i+100).map(c=>c.id));if(q.error)throw q.error;for(const row of q.data??[])ids.add(row.character_id);}
+      if(sheetScope.current===scope){setMySheets(own.filter(c=>ids.has(c.id)));setSheetListError("");}
+    } catch(e) {if(sheetScope.current===scope)setSheetListError(e&&typeof e==='object'&&'message' in e?String(e.message):'No se pudieron cargar las hojas.');}
+  }
+  useEffect(()=>{sheetScope.current=sheetScopeKey;setMySheets([]);setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSheetFolderClosed(false);setSheetListError("");void refreshMySheets();return()=>{sheetScope.current="";};},[sheetScopeKey]);
+  function openSheet(c:Character){setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(c);setSheetFolderClosed(false);void refreshMySheets();if(window.innerWidth<=500)setSidebarOpen(false);}
   const [collapsedCategories, setCollapsedCategories] =
     useState<string[]>([]);
 
@@ -374,11 +400,12 @@ export default function CommunityApp({
         onDrop={e => dropChannel(e, channel.category_id, channel.id)}
         data-drop={dropMark === `ch-${channel.id}-before` ? "before" : dropMark === `ch-${channel.id}-after` ? "after" : undefined}
         className={`channel ${
-          selectedChannel?.id === channel.id
+          !boardsOpen && !liveBoardsOpen && !activeSheet && selectedChannel?.id === channel.id
             ? "selected"
             : ""
         }`}
         onClick={() => {
+          setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);
           setSelectedChannel(channel);
 
           if (window.innerWidth <= 500) {
@@ -392,7 +419,7 @@ export default function CommunityApp({
     );
   }
 
-  const CurrentIcon = selectedChannel
+  const CurrentIcon = (boardsOpen || liveBoardsOpen) ? Map : activeSheet ? ScrollText : selectedChannel
     ? channelIcons[selectedChannel.type] || Hash
     : Gem;
 
@@ -576,7 +603,7 @@ export default function CommunityApp({
 
                 {channels
                   .filter((channel) => !channel.category_id)
-                  .map(renderChannel)}
+                  .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
 
                 {/* CATEGORÍAS PERSONALIZADAS */}
 
@@ -621,12 +648,18 @@ export default function CommunityApp({
                               channel.category_id ===
                               category.id
                           )
-                          .map(renderChannel)}
+                          .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
+
                       {dragging?.kind === "channel" && !collapsed && <div className="navigation-drop-zone" data-drop={dropMark === `end-${category.id}` ? "inside" : undefined} onDragOver={e => hoverDrop(e, `end-${category.id}`)} onDrop={e => dropChannel(e, category.id)}>Mover al final</div>}
 
                     </div>
                   );
                 })}
+
+                <div className="channel-group ex-my-sheets">
+                  <button className="group-title category-toggle" onClick={()=>setSheetFolderClosed(v=>!v)} aria-expanded={!sheetFolderClosed}>{sheetFolderClosed?<ChevronRight size={12}/>:<ChevronDown size={12}/>}<span>Mis hojas</span></button>
+                  {!sheetFolderClosed&&<>{sheetListError?<button className="channel" onClick={()=>void refreshMySheets()}>Reintentar carga</button>:mySheets.length===0?<small className="ex-sheet-empty">Sin hojas todavía</small>:mySheets.map(c=><button key={c.id} className={`channel ${activeSheet?.id===c.id?'selected':''}`} onClick={()=>openSheet(c)}><ScrollText size={17}/><span>{c.name}</span></button>)}</>}
+                </div>
 
               </>
             )}
@@ -694,7 +727,7 @@ export default function CommunityApp({
           <CurrentIcon size={20} />
 
           <h1>
-            {selectedChannel?.name || community.name}
+            {liveBoardsOpen ? "Tableros activos" : boardsOpen ? "Tableros" : activeSheet?.name || selectedChannel?.name || community.name}
           </h1>
 
           <div className="spacer" />
@@ -749,6 +782,10 @@ export default function CommunityApp({
 
           </div>
 
+        ) : (boardsOpen || liveBoardsOpen) && role ? (
+          <BoardDirectory key={`${community.id}:${user.id}:boards`} communityId={community.id} userId={user.id} role={role} members={members}/>
+        ) : activeSheet && role ? (
+          <SheetStarter key={`${community.id}:${activeSheet.id}`} characterId={activeSheet.id} communityId={community.id} editable={activeSheet.user_id===user.id&&!activeSheet.is_archived} characterName={activeSheet.name} imageUrl={activeSheet.image_url} fullPage onCreated={()=>void refreshMySheets()} />
         ) : !selectedChannel ? (
 
           <div className="empty-module">
@@ -772,9 +809,11 @@ export default function CommunityApp({
         ) : (selectedChannel.type === "missions" || selectedChannel.type === "mission_publish") && role ? (
           <Missions key={`${community.id}:${user.id}:${selectedChannel.type}`} mode={selectedChannel.type === "mission_publish" ? "publish" : "available"} communityId={community.id} userId={user.id} role={role} members={members} />
         ) : selectedChannel.type === "characters" && role ? (
-          <Characters key={`${community.id}:${user.id}`} communityId={community.id} userId={user.id} role={role} members={members} />
+          <Characters key={`${community.id}:${user.id}`} communityId={community.id} userId={user.id} role={role} members={members} onOpenSheet={openSheet} onCharactersChanged={()=>void refreshMySheets()} />
         ) : (selectedChannel.type === "shop" || selectedChannel.type === "general_shop" || selectedChannel.type === "inventory") && role ? (
           <Market key={`${community.id}:${user.id}:${selectedChannel.type}`} communityId={community.id} userId={user.id} role={role} members={members} mode={selectedChannel.type} />
+        ) : selectedChannel.type === "character_rules" && role === "owner" ? (
+          <CharacterRules key={community.id} communityId={community.id} />
         ) : selectedChannel.type === "treasury" && role === "owner" ? (
           <Treasury key={`${community.id}:${user.id}`} communityId={community.id} userId={user.id} role={role} members={members} />
         ) : isChat ? (
@@ -885,7 +924,7 @@ export default function CommunityApp({
 
       {/* PANEL DE MIEMBROS */}
 
-      <aside className="members">
+      <aside className={`members ${activeSheet?"ex-sheet-hide-members":""}`}>
 
         <h3>
           EQUIPO DE DIRECCIÓN — {staff.length}

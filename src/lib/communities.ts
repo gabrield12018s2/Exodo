@@ -4,7 +4,7 @@ export type CommunityRole = "owner" | "admin" | "dm" | "player";
 export interface Profile { id: string; username: string; display_name: string; avatar_url: string | null; bio: string; }
 export interface Community { id: string; name: string; description: string; icon_url: string | null; banner_url: string | null; owner_id: string; created_at: string; updated_at: string; }
 export interface Category { id: string; community_id: string; name: string; position: number; created_at: string; }
-export type ChannelType = "text" | "announcement" | "forum" | "missions" | "calendar" | "characters" | "shop" | "inventory" | "treasury" | "wiki" | "maps" | "chronicles" | "voice_link" | "ranking" | "mission_publish" | "dm_ranking" | "general_shop" | "guide";
+export type ChannelType = "text" | "announcement" | "forum" | "missions" | "calendar" | "characters" | "shop" | "inventory" | "treasury" | "wiki" | "maps" | "chronicles" | "voice_link" | "ranking" | "mission_publish" | "dm_ranking" | "general_shop" | "guide" | "character_rules";
 export interface Channel { id: string; community_id: string; category_id: string | null; name: string; description: string; type: ChannelType; position: number; external_url: string | null; created_at: string; updated_at: string; }
 export interface CommunityMember { community_id: string; user_id: string; role: CommunityRole; joined_at: string; profile: Profile | null; }
 
