@@ -40,6 +40,13 @@ export function castAngle(page:CastPage,cast:SaveCast,origin:Aim,pointer:Aim,fal
  const s=castOrigin(page,cast,origin),dx=pointer.x-s.x,dy=pointer.y-s.y;
  return Math.hypot(dx,dy)<1?fallback:Math.atan2(dy,dx);
 }
+// Positive-area intersection (SAT). Mere contact along a grid edge is not overlap.
+export function polygonCellHit(x:number,y:number,sx:number,sy:number,n:number,w:number,direction:number,cone:boolean){
+ const c=Math.cos(direction),s=Math.sin(direction),half=w/2,eps=1e-8;
+ const pts=(cone?[[0,0],[n,half],[n,-half]]:[[0,half],[n,half],[n,-half],[0,-half]]).map(([u,v])=>[sx+u*c-v*s,sy+u*s+v*c]);
+ const axes=[[1,0],[0,1],...pts.map((a,i)=>{const z=pts[(i+1)%pts.length];return [a[1]-z[1],z[0]-a[0]]})];
+ return axes.every(([a,b])=>{const len=Math.hypot(a,b);if(len<eps)return true;a/=len;b/=len;const values=pts.map(([px,py])=>a*px+b*py),mid=a*(x+.5)+b*(y+.5),r=(Math.abs(a)+Math.abs(b))/2;return Math.min(...values)<mid+r-eps&&Math.max(...values)>mid-r+eps});
+}
 export function areaCells(page:CastPage|undefined|null,cast:SaveCast|null,q:Aim,direction:number){
  if(!page||!cast)return [];
  const g=page.grid||50,feet=page.grid_feet||5,s=castOrigin(page,cast,q),sx=s.x/g,sy=s.y/g;
@@ -48,13 +55,12 @@ export function areaCells(page:CastPage|undefined|null,cast:SaveCast|null,q:Aim,
  if(cast.shape==='Individual')return [{x:Math.floor(q.x/g),y:Math.floor(q.y/g)}].filter(c=>c.x>=0&&c.y>=0&&c.x<page.cols&&c.y<page.rows);
  for(let y=Math.max(0,Math.floor(sy-reach));y<Math.min(page.rows,Math.ceil(sy+reach));y++)for(let x=Math.max(0,Math.floor(sx-reach));x<Math.min(page.cols,Math.ceil(sx+reach));x++){
   const dx=x+.5-sx,dy=y+.5-sy,u=dx*dirX+dy*dirY,v=-dx*dirY+dy*dirX;
-  // A cell is affected if its centre is inside the template. Include exact boundaries consistently on both clients and SQL.
-  const hit=cast.shape==='Cubo'?u>=-eps&&u<n-eps&&v>=-n/2-eps&&v<n/2-eps:cast.shape==='Cono'?u>=-eps&&u<=n+eps&&Math.abs(v)<=u/2+eps:cast.shape==='Línea'?u>=-eps&&u<n-eps&&v>=-w/2-eps&&v<w/2-eps:Math.hypot(dx,dy)<=n+eps;
+  const hit=cast.shape==='Cubo'||cast.shape==='Cono'||cast.shape==='Línea'?polygonCellHit(x,y,sx,sy,n,cast.shape==='Línea'?w:n,direction,cast.shape==='Cono'):Math.hypot(dx,dy)<=n+eps;
   if(hit)cells.push({x,y});
  }
  return cells;
 }
-export async function resolveCast(db:DB,id:string,page:CastPage,sessionId:string|undefined,cast:SaveCast,q:Aim,direction:number){const {data,error}=await db.rpc('exodo_resolve_save_cast',{cast_id:id,page_id_arg:page.id,session_arg:sessionId||null,spec:{...cast,areaVersion:2},px:q.x,py:q.y,direction_arg:direction});if(error)throw Error(error.message);window.dispatchEvent(new Event('exodo-creature-sync'));return data as RollEntry;}
+export async function resolveCast(db:DB,id:string,page:CastPage,sessionId:string|undefined,cast:SaveCast,q:Aim,direction:number){const {data,error}=await db.rpc('exodo_resolve_save_cast',{cast_id:id,page_id_arg:page.id,session_arg:sessionId||null,spec:{...cast,areaVersion:3},px:q.x,py:q.y,direction_arg:direction});if(error)throw Error(error.message);window.dispatchEvent(new Event('exodo-creature-sync'));return data as RollEntry;}
 
 export function affectedCreatureIds(page:CastPage|undefined|null,cast:SaveCast|null,aim:Aim|null,direction:number,creatures:Record<string,SyncedCreature>){
  if(!page||!cast||!aim)return new Set<string>();
