@@ -1,5 +1,6 @@
 "use client";
-import {FogLayer,FogEditor,FogPanel,useFog} from './boardPerformance';
+import {FogLayer,FogEditor,FogPanel,useFog} from './BoardFog';
+import {bridgeBoardEvents,readArt,pollVisible,sameData,signBoardImage} from './boardPerformance';
 import SaveCastConfirm from './SaveCastConfirm';
 import TurnOrder,{TurnControl} from './TurnOrder';
 import {useEffect,useRef,useState} from 'react';
