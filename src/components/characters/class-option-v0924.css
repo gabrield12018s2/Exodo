@@ -1,0 +1,5 @@
+/* Keep class names intact in narrow selection panels. */
+.cr-builder .cr-choice-grid button.cr-class-option { gap: 5px; padding-inline: 6px; }
+.cr-builder .cr-choice-grid button.cr-class-option strong { font-size: 12px; white-space: nowrap; overflow-wrap: normal; word-break: normal; min-width: max-content; }
+.cr-builder .cr-choice-grid button.cr-class-option svg { flex-shrink: 0; width: 17px; height: 17px; }
+.cr-builder .cr-choice-grid button.cr-class-option .cr-choice-mark { margin-left: auto; font-size: 12px; }

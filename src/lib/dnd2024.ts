@@ -29,7 +29,7 @@ export const backgrounds:Record<string,{stats:number[];feat:string;skills:string
 export const originFeats=['Alerta','Artesano','Sanador','Afortunado','Iniciado en la magia (clérigo)','Iniciado en la magia (druida)','Iniciado en la magia (mago)','Músico','Atacante salvaje','Hábil','Matón de taberna','Duro'];
 export const skillStats:Record<string,number>={'Acrobacias':1,'Arcanos':3,'Atletismo':0,'Engaño':5,'Historia':3,'Interpretación':5,'Intimidación':5,'Investigación':3,'Juego de manos':1,'Medicina':4,'Naturaleza':3,'Percepción':4,'Perspicacia':4,'Persuasión':5,'Religión':3,'Sigilo':1,'Supervivencia':4,'Trato con animales':4};
 export type Origin={race_choices?:Record<string,string>;species:string;lineage:string;background:string;method:string;scores:number[];bonuses:number[];feat:string;extra:string[];languages:string;skills:string[];rolled:number[]};
-export type Level={class_key:string;hp_method:string;hp:number;subclass:string;feat:string;asi:number[];features:string;spells:string;resources:string};
+export type Level={expertise?:string[];class_key:string;hp_method:string;hp:number;subclass:string;feat:string;asi:number[];features:string;spells:string;resources:string};
 export const emptyOrigin:Origin={species:'Humano',lineage:'',background:'Soldado',method:'points',scores:[8,8,8,8,8,8],bonuses:[2,1,0,0,0,0],feat:'Atacante salvaje',extra:[],languages:'Común',skills:[],rolled:[]};
 export const newLevel=(key='fighter',method='average'):Level=>({class_key:key,hp_method:method,hp:0,subclass:'',feat:'',asi:[0,0,0,0,0,0],features:'',spells:'',resources:''});
 export const mod=(n:number)=>Math.floor((n-10)/2);

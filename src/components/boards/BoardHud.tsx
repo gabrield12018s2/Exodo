@@ -1,8 +1,9 @@
 'use client';
+import SpellSlotPanel,{spellSlotRows} from '../characters/SpellSlotPanel';
 import {readSheet,invalidateSheet} from './boardPerformance';
 import {racialSkills} from '@/lib/expandedSpecies';
 import {useEffect, useMemo, useState, useRef} from 'react';
-import {Users, Swords, Shield, ListChecks, X, UserCircle, Plus, Trash2, Settings, ExternalLink, NotebookPen} from 'lucide-react';
+import {Users, Swords, Shield, ListChecks, X, UserCircle, Plus, Trash2, Settings, ExternalLink, NotebookPen, Sparkles} from 'lucide-react';
 import {createClient} from '@/lib/supabase/client';
 import {usePjResistance,ResistanceList,resistanceTypes,resistanceKey} from "./PjResistance";
 import PlaySheet from '../characters/PlaySheet';
@@ -29,6 +30,7 @@ export type BoardCharacter = {
 
 export type SaveCast={name:string;formula:string;attribute:number;dc:number;shape:string;size:number;width:number;range:number;success:string;caster:string;abilityModifiers?:number[]};
 import {skillProficiency,skillProficiencyBonus} from '@/lib/skillProficiency';
+import {useCharacterRolls,writeCharacterRoll,rollAction} from './characterRolls';
 import QuickRollEditor,{type QuickRoll,attackWithProficiency,criticalFormula} from './QuickRollEditor';
 const abilityLabels=["FUE","DEX","CON","INT","SAB","CAR"];
 const abilityTags=["fue","dex","con","int","sab","car"];
@@ -41,6 +43,7 @@ export function parseDamage(formula:string){const v=formula.replace(/\s/g,'');if
 function coloredFormula(formula:string){return <DamageExpression formula={formula}/>;}
 function appendModifier(text:string,n:number,tag?:string){const suffix=(n>=0?'+':'')+n+(tag?`(${tag})`:'');return text.trim()?text.replace(/\+$/,'')+suffix:suffix;}
 type SheetData = {
+  characterId:string;
   origin: Origin;
   levels: Level[];
   overrides: Record<string, number>;
@@ -63,13 +66,15 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   const isCreature=(id:string)=>{try{return !!localStorage.getItem(creatureKey(id))}catch{return false}};
   const people=characters.filter(x=>!isCreature(x.id));
   const character = characters.find(x => x.id === selectedId && (!isCreature(x.id)||x.id===activeCreatureId)) || people[0] || characters.find(x=>x.id===activeCreatureId);
-  const [quick,Q]=useState<QuickRoll[]>([]),[draft,D]=useState<QuickRoll|null>(null),[quickError,QE]=useState('');
+  const [localQuick,Q]=useState<QuickRoll[]>([]),[draft,D]=useState<QuickRoll|null>(null),[quickError,QE]=useState('');
 
+  const shared=useCharacterRolls(character?.character_id??'',menu==='Tiradas');
   const key=`exodo:quick-rolls:v1:${character?.character_id||character?.id||''}`;
-  useEffect(()=>{function load(){try{const old:QuickRoll[]=JSON.parse(localStorage.getItem(key)||'[]');const sheet=character?.character_id?JSON.parse(localStorage.getItem(`exodo:actions:v1:${character.character_id}`)||'[]'):[];const map=new Map(old.map(q=>[q.id,q]));for(const a of sheet)if(a.boardRoll)map.set(a.id,a.boardRoll);Q([...map.values()]);}catch{Q([])}}load();D(null);QE('');window.addEventListener('exodo-actions',load);const sync=(e:StorageEvent)=>{if(e.key===key||e.key===`exodo:actions:v1:${character?.character_id}`)load()};window.addEventListener('storage',sync);return()=>{window.removeEventListener('exodo-actions',load);window.removeEventListener('storage',sync)}},[key,character?.character_id]);
+  useEffect(()=>{D(null);QE('');if(character?.character_id){Q([]);return;}function load(){try{const old:QuickRoll[]=JSON.parse(localStorage.getItem(key)||'[]');const sheet=character?.character_id?JSON.parse(localStorage.getItem(`exodo:actions:v1:${character.character_id}`)||'[]'):[];const map=new Map(old.map(q=>[q.id,q]));for(const a of sheet)if(a.boardRoll)map.set(a.id,a.boardRoll);Q([...map.values()]);}catch{Q([])}}load();D(null);QE('');window.addEventListener('exodo-actions',load);const sync=(e:StorageEvent)=>{if(e.key===key||e.key===`exodo:actions:v1:${character?.character_id}`)load()};window.addEventListener('storage',sync);return()=>{window.removeEventListener('exodo-actions',load);window.removeEventListener('storage',sync)}},[key,character?.character_id]);
   function persist(next:QuickRoll[],skipRemote=false){try{localStorage.setItem(key,JSON.stringify(next));Q(next);if(character?.character_id){const ak=`exodo:actions:v1:${character.character_id}`;const old=JSON.parse(localStorage.getItem(ak)||'[]');const rows=next.map(q=>({id:q.id,name:q.name,category:'Otra',weapon:'',timing:'Acción',attack:q.save?'Salvación':q.attack?'Cuerpo a cuerpo':'Sin tirada',ability:'none',proficient:false,bonus:parseAttack(q.attack)||0,range:'',damage:q.damage,damageType:q.damageType||'',addAbility:false,saveAbility:abilityLabels[q.save?.attribute??1],dc:q.save?String(q.save.dc):'',target:'',description:q.description,boardRoll:q}));localStorage.setItem(ak,JSON.stringify([...old.filter((a:{id:string;boardRoll?:QuickRoll})=>!a.boardRoll&&!rows.some(r=>r.id===a.id)),...rows]));window.dispatchEvent(new Event('exodo-actions'));}if(!skipRemote&&character&&isCreature(character.id))void db.rpc('exodo_creature_actions',{c:character.id,actions_data:next}).then(({error})=>{if(error)QE(error.message);else window.dispatchEvent(new Event('exodo-creature-sync'))});return true}catch{QE('No se pudo guardar');return false}}
   async function deleteQuick(id:string){
    if(!character)throw Error('Selecciona un personaje');
+   if(character.character_id){await writeCharacterRoll(db,character.character_id,id,null);D(null);QE('');return;}
    const creatureAction=isCreature(character.id);
    if(creatureAction){const {error}=await db.rpc('exodo_creature_action_delete',{c:character.id,action_id:id});if(error)throw Error(error.message);}
    const latest:QuickRoll[]=JSON.parse(localStorage.getItem(key)||'[]');
@@ -83,7 +88,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   const portrait = character?.portrait_override || character?.token_url || character?.image_url || (character?.token_path?.startsWith('http') ? character.token_path : '') || '';
 
   useEffect(() => {
-    setData(null);
+    setData(old=>old?.characterId===character?.character_id?old:null);
     setError('');
     setRoll('');
     if (!character?.character_id) return;
@@ -101,6 +106,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
       }
 
       setData({
+        characterId:cid,
         origin: sheetResult.data.origin,
         levels: levelResult.data.map(x => ({...x.selections, class_key: x.class_key})),
         overrides: sheetResult.data.play_overrides || {},
@@ -117,6 +123,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   function abilityBonus(key?:string){if(key&&creature)return mod(creature.scores[Number(key)]??10);if(!data||!key)return 0;const i=Number(key);return mod(data.overrides[`score${i}`]??stats(data.origin,data.levels).scores[i]);}
   function attackFormula(q:QuickRoll){return q.attackAbility?appendModifier(q.attack,abilityBonus(q.attackAbility),abilityTags[Number(q.attackAbility)]):q.attack;}
   const currentProf=data?(data.overrides.prof??stats(data.origin,data.levels).prof):0;
+  const quick=character?.character_id?shared.rows.map(a=>{if(a.boardRoll)return a.boardRoll;const m=a.ability==='none'?0:abilityBonus(String(a.ability??'0'));let damage=String(a.damage??'');if(damage&&a.damageType&&!damage.includes('(')&&!['Curación','Otro'].includes(String(a.damageType)))damage=damage.replace(/(\d+d\d+)/i,`$1(${String(a.damageType).toLowerCase()})`);if(damage&&a.addAbility&&m)damage=appendModifier(damage,m);return {id:a.id,name:a.name,attack:a.attack==='Sin tirada'||a.attack==='Salvación'?'':String(m+Number(a.bonus||0)),damage,description:String(a.description??''),autoProficiency:!!a.proficient,save:a.attack==='Salvación'?{attribute:Math.max(0,abilityLabels.indexOf(String(a.saveAbility))),dc:Number(a.dc)||8+currentProf+m+Number(a.bonus||0),shape:'Individual',size:5,width:5,range:10000,success:'half'}:undefined} as QuickRoll}):localQuick;
   function attackTotal(q:QuickRoll){return (parseAttack(attackWithProficiency(q,currentProf))||0)+abilityBonus(q.attackAbility)}
   function damageFormula(q:QuickRoll){let v=q.damage;if(q.damageType&&v&&!v.includes('('))v=v.replace(/(\d+d\d+)/i,`$1(${q.damageType.toLowerCase()})`);if(q.damageAbility&&v)v=appendModifier(v,abilityBonus(q.damageAbility));return v;}
   function editQuick(q:QuickRoll){D({...q,attack:attackFormula(q),damage:damageFormula(q),attackAbility:undefined,damageAbility:undefined,damageType:undefined});QE('')}
@@ -149,23 +156,6 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
       }))];
     }
 
-    if (menu === 'Tiradas') {
-      const output: {name: string; bonus: number; damage?: string;description?:string}[] = [];
-      try {
-        const custom = JSON.parse(localStorage.getItem(`exodo:actions:v1:${character.character_id}`) || '[]');
-        for (const action of custom) {
-          if (action.boardRoll || action.attack === 'Salvación' || action.attack === 'Sin tirada') continue;
-          const actionMod = action.ability === 'none' ? 0 : mod(scores[Number(action.ability)] ?? 10);
-          output.push({
-            name: action.name,
-            bonus: actionMod + (action.proficient ? prof : 0) + Number(action.bonus || 0),
-            damage: action.damage,
-            description: action.description,
-          });
-        }
-      } catch {}
-      return output;
-    }
 
     return [];
   }, [character, data, menu, creature]);
@@ -214,7 +204,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
 
       <ArmorBadge value={vitals[character.id]} character={character}/></div>
       <VitalBars value={vitals[character.id]} character={character}/><div className="xb-resistance-icons">{resistanceTypes.filter(t=>resistance.types.includes(resistanceKey(t))).map(t=><DamageIcon key={t} type={t}/>)}</div>
-      {[{name: 'Tiradas', Icon: Swords}, {name: 'Salvaciones', Icon: WingIcon}, {name: 'Competencias', Icon: ListChecks},...(!creature?[{name:'Resistencias',Icon:Shield}]:[]),...((character.character_id||creature)?[{name:'Notas',Icon:NotebookPen}]:[])].map(({name, Icon}) => (
+      {[{name: 'Tiradas', Icon: Swords}, {name: 'Salvaciones', Icon: WingIcon}, {name: 'Competencias', Icon: ListChecks},...(!creature&&data&&data.characterId===character.character_id&&spellSlotRows(data.levels).some(r=>r.max>0)?[{name:'Espacios de conjuro',Icon:Sparkles}]:[]),...(!creature?[{name:'Resistencias',Icon:Shield}]:[]),...((character.character_id||creature)?[{name:'Notas',Icon:NotebookPen}]:[])].map(({name, Icon}) => (
         <button key={name} title={name} className={menu === name ? 'active' : ''} onClick={() => {setMenu(menu === name ? '' : name); setRoll('');}}>
           <Icon />
         </button>
@@ -226,10 +216,10 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
           <div className={menu==='Hoja'?'xb-sheet-actions':'xb-pagehead'}>
             {menu==='Hoja'&&<div className="xb-sheet-vertical top" onPointerDown={e=>resizeSheet(e,'top')}/>}
             {menu!=='Hoja'&&<strong>{menu} · {character.name}</strong>}
-            <div className="xb-head-actions">{menu==='Hoja'&&character.character_id&&!creature&&<button title="Abrir hoja completa en otra pestaña" onClick={()=>window.open('/?community='+encodeURIComponent(communityId||'')+'&personaje='+encodeURIComponent(character.character_id!), '_blank','noopener,noreferrer')}><ExternalLink size={16}/></button>}{menu==='Tiradas'&&<button title="Añadir tirada" onClick={()=>{D(emptyQuick());QE('')}}><Plus size={16}/></button>}<button onClick={() => setMenu('')}><X size={16} /></button></div>
+            <div className="xb-head-actions">{menu==='Hoja'&&character.character_id&&!creature&&<button title="Abrir hoja completa en otra pestaña" onClick={()=>window.open('/?community='+encodeURIComponent(communityId||'')+'&personaje='+encodeURIComponent(character.character_id!), '_blank','noopener,noreferrer')}><ExternalLink size={16}/></button>}{menu==='Tiradas'&&(!character.character_id||shared.canEdit)&&<button title="Añadir tirada" onClick={()=>{D(emptyQuick());QE('')}}><Plus size={16}/></button>}<button onClick={() => setMenu('')}><X size={16} /></button></div>
           </div>
 
-          {menu==='Notas'&&(character.character_id||creature)?<CharacterNotes key={character.character_id||character.id} characterId={character.character_id||character.id} creature={!character.character_id} heading={false}/>:menu==='Resistencias'?<ResistanceList state={resistance}/>:menu === 'Elegir' ? (
+          {menu==='Espacios de conjuro'?data&&data.characterId===character.character_id&&character.character_id?<SpellSlotPanel key={character.character_id} characterId={character.character_id} levels={data.levels}/>:<p>Cargando hoja…</p>:menu==='Notas'&&(character.character_id||creature)?<CharacterNotes key={character.character_id||character.id} characterId={character.character_id||character.id} creature={!character.character_id} heading={false}/>:menu==='Resistencias'?<ResistanceList state={resistance}/>:menu === 'Elegir' ? (
             <div className="xb-hud-list">
               {people.map(item => {
                 const itemPortrait = item.token_url || item.image_url || (item.token_path?.startsWith('http') ? item.token_path : '') || '';
@@ -271,10 +261,10 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
               {menu==='Competencias'&&rows.filter(row=>row.name==='Iniciativa').map(row=><div className="xb-initiative-section" key={row.name}><button type="button" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span>{row.name}{menu==='Competencias'&&skillStats[row.name]!==undefined&&<small style={{marginLeft:6,fontSize:10,opacity:.65}}>{abilityLabels[skillStats[row.name]]}</small>}</span><strong>{signed(row.bonus)}</strong></button></div>)}
               <div className="xb-hud-list">
                 {rows.filter(row=>menu!=='Competencias'||row.name!=='Iniciativa').map((row,index)=>menu==='Tiradas'?<div className="xb-quick-block" key={index}><div className="xb-quick-heading"><strong>{row.name}</strong><button type="button" className="xb-quick-settings" title="Crear versión personalizada con icono" onClick={()=>{D({id:"",name:row.name,attack:String(row.bonus),damage:row.damage||"",description:row.description||""});QE("")}}><Settings size={13}/></button></div><div className="xb-quick-roll-actions"><button className="xb-quick-attack" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span className="xb-action-label">Ataque</span><strong>{signed(row.bonus)}</strong></button>{row.damage&&parseDamage(row.damage)&&<button className="xb-quick-damage" onClick={()=>rollDamage(row.name,row.damage!,row.description)}><span className="xb-action-label">Daño</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={row.damage}/></span></button>}</div></div>:<button key={index} onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span>{row.name}</span><strong>{signed(row.bonus)}</strong></button>)}
-                {menu==='Tiradas'&&quick.map(q=><div className="xb-quick-block xb-quick-block-custom" key={q.id}><div className="xb-quick-heading">{iconUrl(q.iconPath)&&<img className="xb-action-icon" src={iconUrl(q.iconPath)} alt=""/>}<strong>{q.name}</strong><button type="button" className="xb-quick-settings" title="Configurar tirada" aria-label={`Configurar ${q.name}`} onClick={()=>editQuick(q)}><Settings size={13}/></button></div>{q.description&&<small>{q.description}</small>}<div className="xb-quick-roll-actions">{q.save?<button className="xb-quick-attack" disabled={!onSaveCast} onClick={()=>{onSaveCast?.({...q.save!,shape:['Cilindro','Emanación'].includes(q.save!.shape)?'Esfera':q.save!.shape,name:q.name,formula:damageFormula(q),caster:character.id,abilityModifiers:data||creature?abilityLabels.map((_,i)=>abilityBonus(String(i))):undefined});setMenu('')}}><span>Salvación {abilityLabels[q.save.attribute]}</span><strong>CD {q.save.dc}</strong></button>:null}{!q.save&&q.attack.trim()&&<button className="xb-quick-attack" onClick={()=>void rollDice(q.name,attackTotal(q),q.description,attackWithProficiency({...q,attack:attackFormula(q)},currentProf),q.iconPath)}><span className="xb-action-label">Ataque</span><strong>{attackWithProficiency({...q,attack:attackFormula(q)},currentProf).trim().replace(/^(?=\d)/,"+")}</strong></button>}{!q.save&&[damageFormula(q),...(q.extraDamage??[])].filter(v=>v.trim()).map((formula,i,all)=><button key={i} className="xb-quick-damage" onClick={()=>rollDamage(q.name,formula,q.description,undefined,q.iconPath)}><span className="xb-action-label">Daño{all.length>1?` ${i+1}`:''}</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={formula}/></span></button>)}</div></div>)}
+                {menu==='Tiradas'&&quick.map(q=><div className="xb-quick-block xb-quick-block-custom" key={q.id}><div className="xb-quick-heading">{iconUrl(q.iconPath)&&<img className="xb-action-icon" src={iconUrl(q.iconPath)} alt=""/>}<strong>{q.name}</strong><button type="button" className="xb-quick-settings" title="Configurar tirada" aria-label={`Configurar ${q.name}`} disabled={!!character.character_id&&!shared.canEdit} onClick={()=>editQuick(q)}><Settings size={13}/></button></div>{q.description&&<small>{q.description}</small>}<div className="xb-quick-roll-actions">{q.save?<button className="xb-quick-attack" disabled={!onSaveCast} onClick={()=>{onSaveCast?.({...q.save!,shape:['Cilindro','Emanación'].includes(q.save!.shape)?'Esfera':q.save!.shape,name:q.name,formula:damageFormula(q),caster:character.id,abilityModifiers:data||creature?abilityLabels.map((_,i)=>abilityBonus(String(i))):undefined});setMenu('')}}><span>Salvación {abilityLabels[q.save.attribute]}</span><strong>CD {q.save.dc}</strong></button>:null}{!q.save&&[q.attack].map((formula,i)=>({formula,i})).filter(x=>x.formula.trim()).map(({formula,i},_,all)=>{const attackRoll=i===0?q:{...q,attack:formula,attackAbility:undefined,autoProficiency:false};return <button key={`attack-${i}`} className="xb-quick-attack" onClick={()=>void rollDice(q.name,attackTotal(attackRoll),q.description,attackWithProficiency({...attackRoll,attack:attackFormula(attackRoll)},currentProf),q.iconPath)}><span className="xb-action-label">Ataque{all.length>1?` ${i+1}`:''}</span><strong>{attackWithProficiency({...attackRoll,attack:attackFormula(attackRoll)},currentProf).trim().replace(/^(?=\d)/,"+")}</strong></button>})}{!q.save&&[damageFormula(q),...(q.extraDamage??[])].filter(v=>v.trim()).map((formula,i,all)=><button key={i} className="xb-quick-damage" onClick={()=>rollDamage(q.name,formula,q.description,undefined,q.iconPath)}><span className="xb-action-label">Daño{all.length>1?` ${i+1}`:''}</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={formula}/></span></button>)}</div></div>)}
               </div>
-              {menu==='Tiradas'&&draft&&<QuickRollEditor key={draft.id||'new'} initial={draft} abilityBonus={abilityBonus} proficiency={currentProf} available={!!data||!!creature} onSave={async saved=>{const latest:QuickRoll[]=JSON.parse(localStorage.getItem(key)||'[]');const merged=new Map([...quick,...latest].map(q=>[q.id,q]));merged.set(saved.id,saved);const next=[...merged.values()];if(character&&isCreature(character.id)){const {error}=await db.rpc('exodo_creature_actions',{c:character.id,actions_data:next});if(error)throw Error(error.message);}if(!persist(next,true))throw Error('No se pudo guardar en el navegador');window.dispatchEvent(new Event('exodo-creature-sync'));D(null);QE('')}} onClose={()=>{D(null);QE('')}} onDelete={deleteQuick}/>}
-              {!rows.length&&!quick.length && <small>No hay tiradas disponibles en este navegador.</small>}
+              {menu==='Tiradas'&&draft&&(!character.character_id||shared.canEdit)&&<QuickRollEditor key={draft.id||'new'} initial={draft} abilityBonus={abilityBonus} proficiency={currentProf} available={!!data||!!creature} onSave={async saved=>{if(character.character_id){await writeCharacterRoll(db,character.character_id,saved.id,{...shared.rows.find(a=>a.id===saved.id),...rollAction(saved)});D(null);QE('');return;}const latest:QuickRoll[]=JSON.parse(localStorage.getItem(key)||'[]');const merged=new Map([...quick,...latest].map(q=>[q.id,q]));merged.set(saved.id,saved);const next=[...merged.values()];if(character&&isCreature(character.id)){const {error}=await db.rpc('exodo_creature_actions',{c:character.id,actions_data:next});if(error)throw Error(error.message);}if(!persist(next,true))throw Error('No se pudo guardar en el navegador');window.dispatchEvent(new Event('exodo-creature-sync'));D(null);QE('')}} onClose={()=>{D(null);QE('')}} onDelete={deleteQuick}/>}
+              {character.character_id&&menu==='Tiradas'&&shared.error&&<p role="alert">{shared.error}</p>}{character.character_id&&menu==='Tiradas'&&!shared.ready&&!shared.error&&<small>Cargando tiradas…</small>}{!rows.length&&!quick.length&&(!character.character_id||shared.ready) && <small>No hay tiradas disponibles.</small>}
               {quickError&&<p role="alert">{quickError}</p>}{roll && <p role="status">{roll}</p>}
             </>
           )}
