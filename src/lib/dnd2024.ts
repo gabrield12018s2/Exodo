@@ -1,6 +1,14 @@
 import {expandedSpecies} from './expandedSpecies';
 export const abilities=['FUE','DES','CON','INT','SAB','CAR'];
 export const classes: Record<string,{name:string;die:number;req:number[];saves:number[];sub:string[];caster:number;magic:number}>={
+ artificer:{name:'Artificiero',die:8,req:[3],saves:[2,3],sub:[
+  "Alquimista",
+  "Armero",
+  "Artillero",
+  "Herrero de batalla",
+  "Cartógrafo",
+  "Reanimador"
+],caster:0.5,magic:3},
  barbarian:{name:'Bárbaro',die:12,req:[0],saves:[0,2],sub:['Berserker','Corazón salvaje','Árbol del mundo','Fanático'],caster:0,magic:-1},
  bard:{name:'Bardo',die:8,req:[5],saves:[1,5],sub:['Danza','Glamour','Conocimiento','Valor'],caster:1,magic:5},
  cleric:{name:'Clérigo',die:8,req:[4],saves:[4,5],sub:['Vida','Luz','Engaño','Guerra'],caster:1,magic:4},

@@ -14,6 +14,7 @@ import {armorFor,armorAC,armorTraining,itemKind as baseItemKind} from '@/lib/arm
 import ClassIcon from './ClassIcon';
 import {arcaneSubclass,abilities,classes,backgrounds,skillStats,stats,magic,mod,classLevel,type Origin,type Level} from '@/lib/dnd2024';
 import {grantedFeatSpells,sources as featSources} from '@/lib/featMagic';
+import {artificerGranted} from '@/lib/artificerSpells';
 import {autoSpeciesSpells,referenceAliases,spellDetails} from '@/lib/dndWorkspace';
 import {flexibleClasses,isLeveled,preparationPool,preparationLimit} from '@/lib/spellPreparation';
 import {featureCatalog,spellCatalog} from '@/lib/dndCatalog';
@@ -57,7 +58,7 @@ export default function PlaySheet({communityId,restrictions:providedRestrictions
  const scores=base.scores.map((v,i)=>active[`score${i}`]??v);
  const keys=levels.map(l=>l.class_key);
  const shortStrength=!!armor&&scores[0]<armor.strength;
- const untrained=[armor,shield].some(a=>a&&!armorTraining(keys,a.kind));
+ const untrained=[armor,shield].some(a=>a&&!armorTraining(keys,a.kind)&&!(a.kind==='heavy'&&levels.some(l=>l.class_key==='artificer'&&l.subclass==='Armero')));
  const racialAC=origin.species==='Tortle'?17:['Lagarto','Tri-green','Autognome'].includes(origin.species)?13+mod(scores[1]):origin.species==='Loxodón'?12+mod(scores[2]):0;
  const racialACBonus=origin.species==='Forjado'||(origin.species==='Tauren'&&origin.race_choices?.heritage==='Taunka')?1:0;
  const rawAC=armor?armorAC(armor,mod(scores[1])):Math.max(racialAC,10+mod(scores[1]),keys[0]==='barbarian'?10+mod(scores[1])+mod(scores[2]):0,keys[0]==='monk'&&!shield?10+mod(scores[1])+mod(scores[4]):0);
@@ -106,7 +107,7 @@ export default function PlaySheet({communityId,restrictions:providedRestrictions
  const [spellOverrides,SO]=useState<Record<string,Record<string,string>>>({}),[swap,SW]=useState<{key:string;name:string}|null>(null),[swapSearch,SQ]=useState('');
  useEffect(()=>{SW(null);try{SO(JSON.parse(localStorage.getItem(replaceKey)||'{}')||{})}catch{SO({})}},[replaceKey]);
  useEffect(()=>{if(!draft)SW(null)},[draft]);
- const maxSpell=(k:string)=>k==='warlock'?Math.min(5,Math.ceil(counts[k]/2)):['paladin','ranger'].includes(k)?Math.min(5,Math.ceil(counts[k]/4)):arcaneSubclass(k,levels)?counts[k]>=19?4:counts[k]>=13?3:counts[k]>=7?2:1:Math.min(9,Math.ceil(counts[k]/2));
+ const maxSpell=(k:string)=>k==='warlock'?Math.min(5,Math.ceil(counts[k]/2)):['paladin','ranger','artificer'].includes(k)?Math.min(5,Math.ceil(counts[k]/4)):arcaneSubclass(k,levels)?counts[k]>=19?4:counts[k]>=13?3:counts[k]>=7?2:1:Math.min(9,Math.ceil(counts[k]/2));
  const knownFor=(k:string)=>[...new Set(knownClassSpells(levels,k).map(n=>spellOverrides[k]?.[n]??n))];
  const mappedPrepared=(k:string,n:string)=>spellOverrides[k]?.[n]??n;
 
@@ -117,8 +118,9 @@ export default function PlaySheet({communityId,restrictions:providedRestrictions
  const [manual,SM]=useState<{added:string[];removed:string[]}>({added:[],removed:[]}),[manualReady,MR]=useState(false),[manualOpen,MO]=useState(false),[manualSearch,MS]=useState(''),[manualLevel,ML]=useState('all'),[manualSchool,MSC]=useState('all'),[manualAll,MA]=useState(false);
  useEffect(()=>{if(!manualOpen)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')MO(false)};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close)},[manualOpen]);
  useEffect(()=>{function load(){try{const v=JSON.parse(localStorage.getItem(manualKey)||'{}');SM({added:Array.isArray(v.added)?v.added:[],removed:Array.isArray(v.removed)?v.removed:[]})}catch{SM({added:[],removed:[]})}MR(true)}load();MO(false);function sync(e:StorageEvent){if(e.key===manualKey)load()}window.addEventListener('storage',sync);return()=>window.removeEventListener('storage',sync)},[manualKey]);
- const granted=[...new Set(levels.flatMap((_,i)=>[...grantedFeatSpells(origin,levels,i),...autoSpeciesSpells(origin.species,origin.lineage,i+1,origin.race_choices)]))];
- const classManual=[...new Set([...legacyClassSpells,...manual.added])].filter(n=>!manual.removed.includes(n));
+ const artGranted=artificerGranted(levels);
+ const granted=[...new Set([...artGranted,...levels.flatMap((_,i)=>[...grantedFeatSpells(origin,levels,i),...autoSpeciesSpells(origin.species,origin.lineage,i+1,origin.race_choices)])])];
+ const classManual=[...new Set([...legacyClassSpells,...manual.added])].filter(n=>!manual.removed.includes(n)&&(!artGranted.includes(n)||Object.keys(counts).some(k=>k!=='artificer'&&knownFor(k).includes(n))));
  const spellNames=[...new Set([...classManual,...granted])];
  const classVisible=(k:string)=>knownFor(k);
  const classCaps=Object.entries(counts).map(([k,n])=>progressionLimits(k,n,levels)).filter((v):v is {tricks:number;spells:number}=>v!==null);
@@ -126,10 +128,10 @@ export default function PlaySheet({communityId,restrictions:providedRestrictions
  const schoolOf=(n:string)=>(spellDetails[n]??'').split(' · ')[0];
  const schools=['Abjuration','Conjuration','Divination','Enchantment','Evocation','Illusion','Necromancy','Transmutation'];
  const schoolLabels=['Abjuración','Conjuración','Adivinación','Encantamiento','Evocación','Ilusión','Nigromancia','Transmutación'];
- const manualPool=spellCatalog.filter(s=>restrictionsReady&&allowed(restrictions,'spells',s.name,s.source)).filter(s=>Object.entries(counts).some(([k,n])=>!!progressionLimits(k,n,levels)&&s.classes.includes(arcaneSubclass(k,levels)?'wizard':k)&&s.level<=maxSpell(k)));
+ const manualPool=spellCatalog.filter(s=>restrictionsReady&&allowed(restrictions,'spells',s.name,s.source)).filter(s=>Object.entries(counts).some(([k,n])=>!!progressionLimits(k,n,levels)&&s.classes.includes(arcaneSubclass(k,levels)?'wizard':k)&&s.level<=maxSpell(k)&&!(k==='artificer'&&artGranted.includes(s.name))));
  function changeManual(n:string,add:boolean){if(!editable||!manualReady||(add&&(!restrictionsReady||!allowed(restrictions,'spells',n,spellBook(n)))))return;const next={added:add?[...new Set([...manual.added,n])]:manual.added.filter(x=>x!==n),removed:add?manual.removed.filter(x=>x!==n):[...new Set([...manual.removed,n])]};try{localStorage.setItem(manualKey,JSON.stringify(next));SM(next)}catch{AE('No se pudo guardar el conjuro en este navegador.')}}
 
- const originsFor=(n:string)=>{const labels:string[]=[];if(manual.added.includes(n))labels.push('Selección manual');for(const k of Object.keys(counts))if(classVisible(k).includes(n))labels.push(arcaneSubclass(k,levels)?'Subclase · '+(levels.find(l=>l.class_key===k&&l.subclass)?.subclass??classes[k].name):'Clase · '+classes[k].name);for(let i=0;i<levels.length;i++){if(autoSpeciesSpells(origin.species,origin.lineage,i+1,origin.race_choices).includes(n))labels.push('Especie · '+origin.species);if(grantedFeatSpells(origin,levels,i).includes(n)){const found=featSources(origin,levels,i).filter(f=>[...(f.rule.fixed??[]),...(f.rule.slotSpells??[]),...Object.values(f.pick.spells??{}).flat()].includes(n));labels.push(...(found.length?found.map(f=>'Dote · '+(importedFeats[f.key]?.label??f.name)):['Dote']))}}return [...new Set(labels)]};
+ const originsFor=(n:string)=>{const labels:string[]=[];if(artGranted.includes(n))labels.push(n==='Mending'?'Clase · Artificiero':'Subclase · Artificiero');if(manual.added.includes(n))labels.push('Selección manual');for(const k of Object.keys(counts))if(classVisible(k).includes(n))labels.push(arcaneSubclass(k,levels)?'Subclase · '+(levels.find(l=>l.class_key===k&&l.subclass)?.subclass??classes[k].name):'Clase · '+classes[k].name);for(let i=0;i<levels.length;i++){if(autoSpeciesSpells(origin.species,origin.lineage,i+1,origin.race_choices).includes(n))labels.push('Especie · '+origin.species);if(grantedFeatSpells(origin,levels,i).includes(n)){const found=featSources(origin,levels,i).filter(f=>[...(f.rule.fixed??[]),...(f.rule.slotSpells??[]),...Object.values(f.pick.spells??{}).flat()].includes(n));labels.push(...(found.length?found.map(f=>'Dote · '+(importedFeats[f.key]?.label??f.name)):['Dote']))}}return [...new Set(labels)]};
  const swapPool=swap?spellCatalog.filter(s=>restrictionsReady&&allowed(restrictions,'spells',s.name,s.source)).filter(s=>s.classes.includes(arcaneSubclass(swap.key,levels)?'wizard':swap.key)&&((s.level===0)===(spellCatalog.find(x=>x.name===swap.name)?.level===0))&&s.level<=maxSpell(swap.key)&&!knownFor(swap.key).includes(s.name)&&!classVisible(swap.key).includes(s.name)).map(s=>s.name):[];
  function applySwap(n:string){
   if(!editable||!draft||!swap||!swapPool.includes(n))return;
