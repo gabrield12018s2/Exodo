@@ -1,4 +1,5 @@
 'use client';
+import {pollVisible,sameData} from './boardPerformance';
 import {useEffect,useState} from 'react';
 import {createClient} from '@/lib/supabase/client';
 import type {BoardCharacter,SaveCast} from './BoardHud';
@@ -15,12 +16,12 @@ export type SyncedCreature={id:string;info:Record<string,unknown>;actions:unknow
 export async function registerCreature(db:DB,id:string,meta:unknown,actions:unknown,vit:unknown){const {error}=await db.rpc('exodo_creature_register',{c:id,meta,actions_data:actions,vit});if(error)throw Error(error.message)}
 export function useCreatureSync(db:DB,boardId:string|undefined,sessionId:string|undefined,roster:BoardCharacter[],dm:boolean){
  const [rows,R]=useState<Record<string,SyncedCreature>>({}),[syncError,E]=useState(''),[ready,Ready]=useState(false);
- const rosterKey=roster.map(r=>r.id).join(',');
+ const rosterKey=roster.map(r=>r.id).sort().join(',');
  useEffect(()=>{R({});Ready(false);E('');if(!boardId&&!sessionId)return;let alive=true,busy=false;
  async function load(){if(busy)return;busy=true;try{const fetchRows=async()=>{const {data,error}=await db.rpc('exodo_creatures_snapshot',{bid:boardId||null,sid:dm?null:sessionId||null});if(error)throw Error(error.message);return (data||[]) as SyncedCreature[]};let data=await fetchRows();if(!alive)return;
  if(dm){let migrated=false;const ids=new Set(data.map(r=>r.id));for(const c of roster){if(ids.has(c.id)||c.character_id)continue;const meta=readLocal(infoKey(c.id));if(!meta)continue;const vit=readLocal(vitKey(c.id))||{hp:meta.baseHp||30,max:meta.baseHp||30,temp:0,ac:meta.baseAc||13};await registerCreature(db,c.id,meta,readLocal(actionsKey(c.id))||[],vit);migrated=true;if(!alive)return;}if(migrated)data=await fetchRows();}
- if(!alive)return;const next=Object.fromEntries(data.map(r=>[r.id,r]));for(const r of data.filter(r=>dm||r.info.playerControl===true)){localStorage.setItem(infoKey(r.id),JSON.stringify(r.info));localStorage.setItem(vitKey(r.id),JSON.stringify(r.vitals));localStorage.setItem(actionsKey(r.id),JSON.stringify(r.actions));}R(next);Ready(true);E('');}catch(e){if(alive)E(e instanceof Error?e.message:String(e))}finally{busy=false}}
- void load();const timer=setInterval(()=>void load(),1500);window.addEventListener('exodo-creature-sync',load);return()=>{alive=false;clearInterval(timer);window.removeEventListener('exodo-creature-sync',load)};
+ if(!alive)return;const next=Object.fromEntries(data.map(r=>[r.id,r]));for(const r of data.filter(r=>dm||r.info.playerControl===true)){localStorage.setItem(infoKey(r.id),JSON.stringify(r.info));localStorage.setItem(vitKey(r.id),JSON.stringify(r.vitals));localStorage.setItem(actionsKey(r.id),JSON.stringify(r.actions));}R(old=>sameData(old,next));Ready(true);E('');}catch(e){if(alive)E(e instanceof Error?e.message:String(e))}finally{busy=false}}
+ void load();const timer=pollVisible(()=>load(),5000);window.addEventListener('exodo-creature-sync',load);return()=>{alive=false;timer();window.removeEventListener('exodo-creature-sync',load)};
  },[db,boardId,sessionId,rosterKey,dm]);return {rows,syncError,ready};
 }
 export type Aim={x:number;y:number};

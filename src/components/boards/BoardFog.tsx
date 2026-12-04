@@ -1,4 +1,5 @@
 'use client';
+import {pollVisible,sameData} from './boardPerformance';
 import {useEffect,useId,useRef,useState} from 'react';
 import type {PointerEvent as PE} from 'react';
 import {Eye,EyeOff,ChevronsRight,Info} from 'lucide-react';
@@ -12,8 +13,8 @@ const dark:Fog={full:true,shapes:[]};
 export function useFog(db:ReturnType<typeof createClient>,pageId?:string,sessionId?:string,dm=false){
  const [state,S]=useState<{id:string;fog:Fog}|null>(null),[error,E]=useState(''),[busy,B]=useState(false);const revision=useRef(0),pending=useRef(false);
  const key=pageId||'';
- useEffect(()=>{let alive=true;let reading=false;E('');if(!pageId||(!dm&&!sessionId))return;async function load(){if(reading||pending.current)return;reading=true;const v=revision.current;try{const {data,error}=await db.rpc('exodo_fog_read',{pid:pageId,sid:sessionId||null});if(alive&&v===revision.current){if(error)E(error.message);else {S({id:key,fog:data||clear});E('')}}}finally{reading=false}}void load();const t=setInterval(load,1000);return()=>{alive=false;clearInterval(t)}},[db,pageId,sessionId,dm,key]);
- async function save(fog:Fog){if(!dm||!pageId||pending.current)return;pending.current=true;revision.current++;B(true);try{const {error}=await db.rpc('exodo_fog_write',{pid:pageId,mask:fog});if(error)E(error.message);else {S({id:key,fog});E('')}}finally{pending.current=false;B(false)}}
+ useEffect(()=>{let alive=true;let reading=false;E('');if(!pageId||(!dm&&!sessionId))return;async function load(){if(reading||pending.current)return;reading=true;const v=revision.current;try{const {data,error}=await db.rpc('exodo_fog_read',{pid:pageId,sid:sessionId||null});if(alive&&v===revision.current){if(error)E(error.message);else {S(old=>sameData(old,{id:key,fog:data||clear}));E('')}}}finally{reading=false}}void load();const t=pollVisible(load,5000);window.addEventListener('exodo-fog-refresh',load);return()=>{alive=false;t();window.removeEventListener('exodo-fog-refresh',load)}},[db,pageId,sessionId,dm,key]);
+ async function save(fog:Fog){if(!dm||!pageId||pending.current)return;pending.current=true;revision.current++;B(true);try{const {error}=await db.rpc('exodo_fog_write',{pid:pageId,mask:fog});if(error)E(error.message);else {S({id:key,fog});E('');window.dispatchEvent(new Event('exodo-fog-refresh'))}}finally{pending.current=false;B(false)}}
  return {fog:state?.id===key?state.fog:dm?clear:dark,ready:state?.id===key,error,busy,save};
 }
 export function FogLayer({fog,width,height,opacity=1}:{fog:Fog;width:number;height:number;opacity?:number}){const id='fog-'+useId().replace(/[^a-zA-Z0-9_-]/g,'');return <svg className="xb-fog-layer" width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true"><defs><mask id={id} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}><rect width={width} height={height} fill={fog.full?'white':'black'}/>{fog.shapes.map((s,i)=><polygon key={i} points={s.points.map(p=>`${p.x*width},${p.y*height}`).join(' ')} fill={s.hide?'white':'black'}/>)}</mask></defs><rect width={width} height={height} fill="#000" opacity={opacity} mask={`url(#${id})`}/></svg>}

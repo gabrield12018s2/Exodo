@@ -1,4 +1,5 @@
 'use client';
+import {pollVisible} from './boardPerformance';
 import {useEffect,useState} from 'react';
 import {Map,Plus,Settings,Trash2,Search} from 'lucide-react';
 import {createClient} from '@/lib/supabase/client';
@@ -13,7 +14,7 @@ async function cover(file:File){if(!['image/png','image/jpeg','image/webp'].incl
 export default function BoardDirectory({communityId,userId,role,members}:{communityId:string;userId:string;role:CommunityRole;members:CommunityMember[]}){
  const [db]=useState(createClient),[rows,R]=useState<Entry[]>([]),[search,S]=useState(''),[dm,D]=useState('all'),[filter,F]=useState('all'),[draft,Q]=useState<Draft|null>(null),[target,T]=useState<Entry|null>(null),[busy,B]=useState(false),[loading,L]=useState(true),[err,E]=useState('');
  async function load(){const {data,error}=await db.rpc('exodo_board_directory',{c:communityId});if(error)throw Error(error.message);R(data||[])}
- useEffect(()=>{let alive=true;async function refresh(){try{await load()}catch(e){if(alive)E(e instanceof Error?e.message:String(e))}finally{if(alive)L(false)}}void refresh();const timer=setInterval(()=>void refresh(),10000);return()=>{alive=false;clearInterval(timer)}},[communityId]);
+ useEffect(()=>{let alive=true;async function refresh(){try{await load()}catch(e){if(alive)E(e instanceof Error?e.message:String(e))}finally{if(alive)L(false)}}void refresh();const timer=pollVisible(()=>refresh(),30000);return()=>{alive=false;timer()}},[communityId]);
  async function run(fn:()=>Promise<void>){if(busy)return;B(true);E('');try{await fn()}catch(e){E(e instanceof Error?e.message:String(e))}finally{B(false)}}
  const person=(id:string)=>members.find(m=>m.user_id===id)?.profile;
  const name=(id:string)=>person(id)?.display_name||'Director de juego';

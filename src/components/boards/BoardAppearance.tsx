@@ -1,4 +1,5 @@
 'use client';
+import {pollVisible,sameData} from './boardPerformance';
 import {useEffect,useState,useRef} from 'react';
 import {createClient} from '@/lib/supabase/client';
 import {X} from 'lucide-react';
@@ -6,8 +7,8 @@ export type Appearance={token?:string;portrait?:string};
 export type AppearanceTarget={id:string;name:string;kind:'token'|'portrait'};
 export function useAppearance(db:ReturnType<typeof createClient>,board?:string,session?:string){
  const [rows,R]=useState<Record<string,Appearance>>({});const [error,E]=useState('');
- useEffect(()=>{R({});E('');if(!board&&!session)return;let alive=true,busy=false;async function load(){if(busy)return;busy=true;try{const {data,error}=await db.rpc('exodo_appearance_read',{bid:board||null,sid:session||null});if(alive){if(error)E(error.message);else{R(data||{});E('')}}}finally{busy=false}}void load();const timer=setInterval(()=>void load(),3000);return()=>{alive=false;clearInterval(timer)}},[db,board,session]);
- async function save(t:AppearanceTarget,value:string|null){const {error}=await db.rpc('exodo_appearance_save',{cid:t.id,kind:t.kind,art:value,sid:session||null});if(error)throw error;R(old=>({...old,[t.id]:{...old[t.id],[t.kind]:value||undefined}}));}
+ useEffect(()=>{R({});E('');if(!board&&!session)return;let alive=true,busy=false;async function load(){if(busy)return;busy=true;try{const {data,error}=await db.rpc('exodo_appearance_read',{bid:board||null,sid:session||null});if(alive){if(error)E(error.message);else{R(old=>sameData(old,data||{}));E('')}}}finally{busy=false}}void load();const timer=pollVisible(load,15000);window.addEventListener('exodo-appearance-refresh',load);return()=>{alive=false;timer();window.removeEventListener('exodo-appearance-refresh',load)}},[db,board,session]);
+ async function save(t:AppearanceTarget,value:string|null){const {error}=await db.rpc('exodo_appearance_save',{cid:t.id,kind:t.kind,art:value,sid:session||null});if(error)throw error;R(old=>({...old,[t.id]:{...old[t.id],[t.kind]:value||undefined}}));window.dispatchEvent(new Event('exodo-appearance-refresh'));}
  return {rows,save,error};
 }
 async function encode(file:File){if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error('Usa PNG, JPG o WebP de hasta 20 MB.');const bitmap=await createImageBitmap(file);try{const canvas=document.createElement('canvas');const factor=Math.min(1,384/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*factor));canvas.height=Math.max(1,Math.round(bitmap.height*factor));const ctx=canvas.getContext('2d');if(!ctx)throw Error('No se pudo leer la imagen');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);for(const quality of [.85,.65,.45,.25]){const value=canvas.toDataURL('image/webp',quality);if(value.startsWith('data:image/webp;base64,')&&value.length<=220000)return value;}throw Error('Imagen demasiado compleja. Prueba una más pequeña.')}finally{bitmap.close()}}
