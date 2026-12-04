@@ -238,7 +238,7 @@
 .xb-player .xb-view,.xb-player .xb-world,.xb-player .xb-piece.map{outline:0!important;box-shadow:none!important;transition:none!important;animation:none!important;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .xb-player .xb-piece.map{border:0!important;background-color:transparent!important;pointer-events:none!important;cursor:default!important}
 .xb-player .xb-piece.map img{display:block;outline:none!important;border:0!important;box-shadow:none!important;-webkit-user-drag:none;pointer-events:none}
-.xb-player .xb-world{left:0;top:0;will-change:transform}
+.xb-player .xb-world{left:0;top:0;will-change:auto;image-rendering:auto}
 .xb-player .xb-boundary,.xb-player .xb-outside{display:none!important}
 
 .xb-turn-order{width:100%;font-size:10px;max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:4px;box-sizing:border-box}.xb-turn-order>div{display:flex;justify-content:space-between;gap:3px;overflow-wrap:anywhere;padding:3px;border:1px solid #444}.xb-turn-order>div.current{border-color:white;background:#444}.xb-turn-order nav{display:flex;flex-wrap:wrap;gap:2px}
@@ -252,3 +252,6 @@
 .xb-sheet-vertical{position:absolute;left:20%;right:20%;height:9px;cursor:ns-resize;touch-action:none;z-index:40}.xb-sheet-vertical.top{top:-6px}.xb-sheet-vertical.bottom{bottom:0}.xb-sheet-vertical:after{content:'';display:block;width:44px;height:3px;margin:3px auto;background:#aaa;border-radius:4px}.xb-sheet-bottom-anchor{position:sticky;top:calc(100% - 5px);height:0;z-index:40;pointer-events:none}.xb-sheet-bottom-anchor .xb-sheet-vertical{pointer-events:auto}.ps-manual-spells{display:grid;gap:8px;margin:10px 0}.ps-manual-spells label{display:flex;gap:8px;align-items:center}.ps-manual-spells button{cursor:pointer}.ps-manual-spells .ps-prep-list{max-height:280px;overflow:auto}
 
 .xb-head-actions{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto}.xb-hud-sheet>.xb-pagehead>strong{flex:1;min-width:0}.xb-turn-person{display:flex;align-items:center;gap:7px;min-width:0}.xb-turn-person>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.xb-turn-person img,.xb-turn-avatar{width:26px;height:26px;flex:0 0 26px;object-fit:cover;border:1px solid #777;border-radius:4px}.xb-turn-avatar{display:grid;place-items:center;background:#333;color:#eee}
+
+/* v0.9.9: allow the browser to rasterize the player scene at the current zoom. */
+.xb-player .xb-world .xb-piece img{image-rendering:auto}
