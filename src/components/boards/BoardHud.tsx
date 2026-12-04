@@ -1,5 +1,5 @@
 'use client';
-import {readSheet} from './boardPerformance';
+import {readSheet,invalidateSheet} from './boardPerformance';
 import {racialSkills} from '@/lib/expandedSpecies';
 import {useEffect, useMemo, useState, useRef} from 'react';
 import {Users, Swords, Shield, ListChecks, X, UserCircle, Plus, Trash2, Settings, ExternalLink, NotebookPen} from 'lucide-react';
@@ -28,6 +28,7 @@ export type BoardCharacter = {
 };
 
 export type SaveCast={name:string;formula:string;attribute:number;dc:number;shape:string;size:number;width:number;range:number;success:string;caster:string;abilityModifiers?:number[]};
+import {skillProficiency,skillProficiencyBonus} from '@/lib/skillProficiency';
 import QuickRollEditor,{type QuickRoll,attackWithProficiency,criticalFormula} from './QuickRollEditor';
 const abilityLabels=["FUE","DEX","CON","INT","SAB","CAR"];
 const abilityTags=["fue","dex","con","int","sab","car"];
@@ -51,6 +52,8 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   const [selectedId, setSelectedId] = useState('');
   const [menu, setMenu] = useState('');
   const [data, setData] = useState<SheetData | null>(null);
+  const [sheetRevision,setSheetRevision]=useState(0);
+  useEffect(()=>{const refresh=()=>{invalidateSheet(db);setSheetRevision(n=>n+1)};const sync=(e:StorageEvent)=>{if(e.key?.startsWith('exodo:sheet-revision:'))refresh()};window.addEventListener('exodo-sheet-updated',refresh);window.addEventListener('storage',sync);return()=>{window.removeEventListener('exodo-sheet-updated',refresh);window.removeEventListener('storage',sync)}},[db]);
   const [error, setError] = useState('');
   const [roll, setRoll] = useState('');
   const [mode, setMode] = useState('normal');
@@ -99,7 +102,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     return () => {
       alive = false;
     };
-  }, [character?.character_id, db, menu]);
+  }, [character?.character_id, db, menu,sheetRevision]);
 
   const creature=useMemo(()=>{if(!character||character.character_id)return null;try{return JSON.parse(localStorage.getItem(creatureKey(character.id))||'null') as {scores:number[];saves:number[];speed:number;type:string;cr:string;notes:string}|null}catch{return null}},[character?.id,character?.character_id]);
   function abilityBonus(key?:string){if(key&&creature)return mod(creature.scores[Number(key)]??10);if(!data||!key)return 0;const i=Number(key);return mod(data.overrides[`score${i}`]??stats(data.origin,data.levels).scores[i]);}
@@ -133,7 +136,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
         bonus:
           overrides[`skill:${name}`] ??
           (mod(scores[abilityIndex]) +
-            (overrides[`expertise:${name}`]===1?2*prof:(origin.skills.includes(name) || backgrounds[origin.background]?.skills.includes(name) || racialSkills(origin.species,origin.race_choices).includes(name) ? prof : 0))),
+            skillProficiencyBonus(prof,skillProficiency(overrides,name,origin.skills.includes(name) || !!backgrounds[origin.background]?.skills.includes(name) || racialSkills(origin.species,origin.race_choices).includes(name)))),
       }))];
     }
 
@@ -255,7 +258,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
                 <option value="adv">Ventaja</option>
                 <option value="dis">Desventaja</option>
               </select>
-              {menu==='Tiradas'&&<button type="button" role="switch" aria-checked={critical} onClick={()=>setCritical(v=>!v)} style={{border:critical?'1px solid #c7a46b':'1px solid #444',background:critical?'#493b28':undefined,marginTop:4}}>Crítico {critical?'✓':'○'}</button>}</div>
+              {menu==='Tiradas'&&<button type="button" role="switch" aria-checked={critical} onClick={()=>setCritical(v=>!v)} style={{display:"inline-flex",alignItems:"center",gap:6,flexShrink:0,border:0,background:"transparent",padding:"4px 2px",margin:0,whiteSpace:"nowrap"}}><span>Crítico</span><span aria-hidden="true" style={{display:"inline-flex",alignItems:"center",width:30,height:16,borderRadius:12,padding:2,boxSizing:"border-box",background:critical?"#a7854d":"#41434a",border:"1px solid "+(critical?"#d6b77b":"#666"),justifyContent:critical?"flex-end":"flex-start"}}><span style={{width:10,height:10,borderRadius:"50%",background:critical?"#fff2d4":"#c4c4c4"}}/></span></button>}</div>
               {menu==='Competencias'&&rows.filter(row=>row.name==='Iniciativa').map(row=><div className="xb-initiative-section" key={row.name}><button type="button" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span>{row.name}</span><strong>{signed(row.bonus)}</strong></button></div>)}
               <div className="xb-hud-list">
                 {rows.filter(row=>menu!=='Competencias'||row.name!=='Iniciativa').map((row,index)=>menu==='Tiradas'?<div className="xb-quick-block" key={index}><div className="xb-quick-heading"><strong>{row.name}</strong><button type="button" className="xb-quick-settings" title="Crear versión personalizada con icono" onClick={()=>{D({id:"",name:row.name,attack:String(row.bonus),damage:row.damage||"",description:row.description||""});QE("")}}><Settings size={13}/></button></div><div className="xb-quick-roll-actions"><button className="xb-quick-attack" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span className="xb-action-label">Ataque</span><strong>{signed(row.bonus)}</strong></button>{row.damage&&parseDamage(row.damage)&&<button className="xb-quick-damage" onClick={()=>rollDamage(row.name,row.damage!,row.description)}><span className="xb-action-label">Daño</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={row.damage}/></span></button>}</div></div>:<button key={index} onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span>{row.name}</span><strong>{signed(row.bonus)}</strong></button>)}
