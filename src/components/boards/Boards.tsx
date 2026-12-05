@@ -56,7 +56,7 @@ export default function Boards({communityId,userId,initialBoardId,onExit}:{commu
  const [live,SLive]=useState<LiveSession|null>(null),[liveStatus,LS]=useState(''),[connected,LC]=useState(0);
  const channel=useRef<ReturnType<typeof db.channel>|null>(null),ready=useRef(false),lastSend=useRef(0);
  const sharedCursor=useSharedCursor(userId,pid,live?.id);
- const sharedCast=useSharedCastArea(userId,live?.page_id===pid?pid:undefined,live?.id);
+ const sharedCast=useSharedCastArea(userId,pid,live?.id,live?.page_id===pid);
  useEffect(()=>{let alive=true;SLive(null);if(board)void db.from('exodo_board_sessions').select('*').eq('board_id',board.id).maybeSingle().then(({data,error})=>{if(alive){if(error)fail(error);else SLive(data)}});return()=>{alive=false}},[board?.id]);
  useEffect(()=>{if(!live)return;let alive=true;ready.current=false;LS('Conectando');const ch=db.channel(`exodo-live:${live.id}`,{config:{private:true,presence:{key:userId}}});channel.current=ch;
  const stopBridge=bridgeBoardEvents(ch,()=>alive&&ready.current);const stopCursor=sharedCursor.attach(ch,()=>alive&&ready.current);const stopCast=sharedCast.attach(ch,()=>alive&&ready.current);
