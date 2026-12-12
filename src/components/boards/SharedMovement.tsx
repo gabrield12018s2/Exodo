@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import type {createClient} from '@/lib/supabase/client';
-import {MeasureOverlay} from './BoardAnnotations';
+import {MeasureOverlay,RulerGraphic} from './BoardAnnotations';
 import type {RulerShape} from './BoardAnnotations';
 type Channel=ReturnType<ReturnType<typeof createClient>['channel']>;
 type Point={x:number;y:number};
@@ -31,4 +31,4 @@ export function useSharedMovement(userId:string,pageId:string|undefined,sessionI
  const positions:Record<string,Point>=Object.assign({},...visible.map(p=>p.positions));
  return {attach,update,clear,committed,commitMotion,remote:visible,positions};
 }
-export function SharedMovementOverlays({items,cell,feet,zoom}:{items:Remote[];cell:number;feet:number;zoom:number}){return <>{items.map(p=><div key={p.id} style={{position:'absolute',inset:0,pointerEvents:'none',zIndex:125}}>{p.route.length>1&&<svg className="xb-measure"><polyline points={p.route.map(q=>`${q.x},${q.y}`).join(' ')} fill="none" stroke={p.color} strokeWidth={2/zoom} strokeDasharray={`${6/zoom} ${4/zoom}`}/>{p.route.slice(0,-1).map((q,i)=><circle key={i} cx={q.x} cy={q.y} r={3/zoom} fill={p.color}/>)}<text x={p.route[p.route.length-1].x+10/zoom} y={p.route[p.route.length-1].y-10/zoom} fontSize={14/zoom} fill={p.color} stroke="#111" paintOrder="stroke" strokeWidth={3/zoom}>{Number(p.route.slice(1).reduce((sum,q,i)=>sum+Math.max(Math.abs(q.x-p.route[i].x),Math.abs(q.y-p.route[i].y))/cell*feet,0).toFixed(1))} pies</text></svg>}{p.measure&&<MeasureOverlay measure={p.measure} shape={p.shape} color={p.color} cell={cell} feet={feet} zoom={zoom}/>}</div>)}</>}
+export function SharedMovementOverlays({items,cell,feet,zoom}:{items:Remote[];cell:number;feet:number;zoom:number}){return <>{items.map(p=><div key={p.id} style={{position:'absolute',inset:0,pointerEvents:'none',zIndex:125}}>{p.route.length>1&&<svg className="xb-measure"><RulerGraphic points={p.route} distance={p.route.slice(1).reduce((sum,q,i)=>sum+Math.max(Math.abs(q.x-p.route[i].x),Math.abs(q.y-p.route[i].y))/cell*feet,0)} feet={feet} color={p.color} zoom={zoom}/></svg>}{p.measure&&<MeasureOverlay measure={p.measure} shape={p.shape} color={p.color} cell={cell} feet={feet} zoom={zoom}/>}</div>)}</>}

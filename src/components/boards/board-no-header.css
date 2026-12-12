@@ -1,3 +1,395 @@
 .xb-dm-board>.xb-files,.xb-dm-board>.xb-pages{top:10px;max-height:calc(100% - 24px)}
 .xb-dm-board>.xb-modal-back:has(>.xb-creature),.xb-dm-board>.xb-modal-back:has(>.xb-config){padding-top:10px}
 .xb-dm-board>.xb-modal-back>.xb-creature,.xb-dm-board>.xb-modal-back>.xb-config{max-height:calc(100dvh - 24px)}
+
+
+/* Éxodo 0.9.71 — black compact rail with d20-like buttons (DM and player views). */
+.xb-full > main { position: relative; }
+.xb-full > main > aside:first-child:not(.xb-dm-compact) {
+  position: absolute; inset: 0 auto 0 0;
+  width: 44px; box-sizing: border-box;
+  padding: 8px 0 32px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  background: #000;
+  border-right: 1px solid rgba(232,184,63,.18);
+  box-shadow: inset -1px 0 0 rgba(255,255,255,.03), 8px 0 24px rgba(0,0,0,.30);
+  overflow: visible; z-index: 12; pointer-events: none;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > small { display: none; }
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button {
+  width: 40px; height: 40px; min-height: 40px;
+  box-sizing: border-box; padding: 0; flex-shrink: 0;
+  display: grid; place-items: center;
+  position: relative; isolation: isolate; border-radius: 0;
+  border: 1px solid rgba(232,184,63,.26);
+  background: linear-gradient(180deg, #171717 0%, #0d0d0d 100%);
+  color: #ead19b;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 4px 10px rgba(0,0,0,.32);
+  pointer-events: auto; cursor: pointer;
+  transition: transform .14s ease, background .14s ease, border-color .14s ease, color .14s ease, box-shadow .14s ease;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button:hover,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button:hover,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(180deg, #1e1e1e 0%, #111111 100%);
+  border-color: rgba(242,201,76,.54);
+  color: #f4da98;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 6px 14px rgba(0,0,0,.38), 0 0 0 1px rgba(232,184,63,.10);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button.active,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button.active,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button.active {
+  background: linear-gradient(180deg, #2a2414 0%, #17120a 100%);
+  border-color: #f2c94c;
+  color: #ffe5a5;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(242,201,76,.22), 0 8px 16px rgba(0,0,0,.36);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud {
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+  gap: 5px; justify-items: center; width: 40px; margin-bottom: 8px;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button > svg {
+  width: 18px; height: 18px; stroke-width: 1.8;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap {
+  width: 40px; height: 40px; margin-top: 2px; pointer-events: auto;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.55));
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap > .xb-token-portrait,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud .xb-portrait-wrap>.xb-token-portrait {
+  width: 40px; height: 40px; min-height: 40px;
+  border: 1px solid rgba(242,201,76,.65);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.75), 0 0 0 3px rgba(232,184,63,.08);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-vital-bars {
+  width: 40px; pointer-events: auto; display: grid; gap: 4px; margin-bottom: 2px;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hp-track,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-temp-track,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-vital-bars > button.xb-vital-edit {
+  border-radius: 4px; border-color: rgba(255,255,255,.16);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-resistance-icons {
+  max-width: 40px; margin-bottom: 2px;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) :is(.xb-hud-popup,.xb-hud-sheet,.xb-ruler-flyout,.xb-turn-floating,.xb-turn-order,.xb-creature-saves) { pointer-events: auto; }
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud-popup { left: 48px; }
+@media (max-height: 720px) {
+  .xb-full > main > aside:first-child:not(.xb-dm-compact) { padding-top: 5px; padding-bottom: 24px; gap: 5px; }
+  .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud { gap: 5px; margin-bottom: 8px; }
+  .xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+  .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+  .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button { width: 34px; height: 34px; min-height: 34px; }
+}
+
+/* Layered polygons preserve the entire thin outline instead of clipping a CSS border. */
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button {
+  --dice-edge:#82735a; --dice-face:#151515;
+  border:0; background:transparent; box-shadow:none; transform:none;
+  color:#e1cda6;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button::before,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button::before,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button::before,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button::after,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button::after,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button::after {
+  content:""; position:absolute; inset:0; z-index:-2; pointer-events:none;
+  clip-path:polygon(50% 1%, 94% 25%, 94% 75%, 50% 99%, 6% 75%, 6% 25%);
+  background:var(--dice-edge);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button::after,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button::after,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button::after {
+  inset:1.3px; z-index:-1; background:var(--dice-face);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button:is(:hover,.active),
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button:is(:hover,.active),
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button:is(:hover,.active) {
+  --dice-edge:#e4c47e; --dice-face:#332918;
+  background:transparent; box-shadow:none; transform:none; color:#ffe1a0;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > .xb-layer-spacer { flex:0 0 12px; min-height:12px; }
+.xb-full > main > aside:first-child:not(.xb-dm-compact) { pointer-events:auto; }
+@media(max-height:850px){
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) {gap:3px;padding-top:5px;padding-bottom:24px;}
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud {gap:3px;}
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button {width:32px;height:32px;min-height:32px;}
+}
+
+
+/* 0.9.74 — monochrome grimoire menus; original spell slot shapes and colors. */
+.xb-full .xb-hud-popup.xb-grimoire {color:#f5f5f5; scrollbar-color:#666 #080808;}
+.xb-full .xb-hud-popup.xb-grimoire > .xb-pagehead strong {color:#fff;}
+.xb-full .xb-hud-popup.xb-grimoire :is(.xb-head-actions button,button[title^="Editar "],button[title="Ajustar cantidad de espacios"]) {background:#171717!important;border:1px solid #454545!important;color:#eee!important;border-radius:4px!important;padding:4px!important;min-height:26px;}
+.xb-full .xb-hud-popup.xb-grimoire :is(input,select,textarea) {background:#141414!important;color:#f5f5f5!important;border-color:#454545!important;}
+.xb-full .xb-hud-popup.xb-grimoire > section:is([aria-label="Espacios de conjuro"],[aria-label="Contadores personalizados"]) {color:#eee!important;gap:10px!important;}
+.xb-full .xb-hud-popup > section[aria-label="Espacios de conjuro"] > div:first-child > strong,.xb-full .xb-hud-popup > section[aria-label="Espacios de conjuro"] > div:not(:first-child) > div:first-child > span:last-child {color:#eee!important;}
+.xb-full .xb-hud-popup > section[aria-label="Contadores personalizados"] > button {background:#151515!important;color:#eee!important;border-color:#454545!important;}
+.xb-full .xb-hud-popup > section[aria-label="Contadores personalizados"] > div:has(input) {background:#101010!important;border-color:#454545!important;}
+.xb-full .xb-hud-popup.xb-grimoire .xb-initiative-card {display:grid;gap:8px;padding:10px;border:1px solid #484848;border-radius:5px;background:linear-gradient(155deg,#191919,#101010);margin:2px 0 8px;}
+.xb-initiative-head {display:flex;align-items:center;justify-content:space-between;color:#fff;font:600 16px Georgia,serif;}
+.xb-full .xb-initiative-head button {width:26px;height:26px;padding:3px;background:#191919;border-color:#454545;color:#eee;}
+.xb-full .xb-initiative-card .xb-initiative-roll {display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:#0a0a0a;border:1px solid #555;color:#fff;padding:9px;border-radius:4px;}
+.xb-initiative-roll span {font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}.xb-initiative-roll strong {font-size:12px;padding:5px 10px;background:#e5e5e5;color:#111;border-radius:3px;}
+.xb-initiative-overlay {position:fixed;inset:0;z-index:2147483000;background:#000b;display:grid;place-items:center;padding:16px;box-sizing:border-box;}
+.xb-initiative-dialog {width:min(390px,100%);box-sizing:border-box;display:grid;gap:12px;padding:18px;background:#101010;color:#f4f4f4;border:1px solid #777;border-radius:8px;box-shadow:0 20px 60px #000c;font:14px system-ui,sans-serif;}
+.xb-initiative-dialog header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #444;padding-bottom:10px;}.xb-initiative-dialog header strong {font:600 21px Georgia,serif;}.xb-initiative-dialog label {display:grid;gap:7px;}.xb-initiative-dialog input {box-sizing:border-box;width:100%;background:#050505;color:#fff;border:1px solid #666;border-radius:4px;padding:10px;font:inherit;}.xb-initiative-dialog small {color:#bdbdbd;}.xb-initiative-dialog footer {display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;}.xb-initiative-dialog button {background:#222;color:#eee;border:1px solid #555;border-radius:4px;padding:6px 10px;font:12px system-ui;cursor:pointer;}.xb-initiative-dialog button[type=submit] {background:#eee;color:#111;border-color:#eee;font-weight:600;}.xb-initiative-dialog p {margin:0;color:#ffaaaa;font-size:12px;}
+
+/* 0.9.75 — navigation and tool separation */
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > .xb-tool-divider{width:76%;height:1px;flex:0 0 1px;background:#fff;margin:6px 0 2px;opacity:.85;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button > svg{width:21px;height:21px;}
+@media(max-height:850px){
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button{width:36px;height:36px;min-height:36px;}
+}
+.xb-chat-back-row{display:flex;align-items:center;justify-content:flex-start;flex-shrink:0;}
+.xb-full .xb-chat-back{width:30px;height:28px;min-height:28px;padding:0;background:#111;border:1px solid #62533a;color:#e1cda6;border-radius:5px;}
+.xb-full .xb-chat-back:hover{background:#292319;border-color:#e4c47e;}
+
+/* 0.9.76 — larger dice-shaped player tools, with a compact rail. */
+.xb-full > main > aside:first-child:not(.xb-dm-compact){width:52px;padding-inline:0;gap:4px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud{width:48px;gap:4px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button{width:46px;height:46px;min-height:46px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button > svg{width:26px;height:26px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud-popup{left:56px;}
+@media(max-height:850px){
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button{width:42px;height:42px;min-height:42px;}
+}
+@media(max-height:660px){
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button{width:36px;height:36px;min-height:36px;}
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) > button > svg,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button > svg,
+ .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button > svg{width:23px;height:23px;}
+}
+
+/* 0.9.77 — single compact chat heading */
+.xb-full .xb-chat-panel.xb-chat-unified{padding-top:5px;gap:6px;}
+.xb-full .xb-chat-heading{min-height:26px;flex-shrink:0;align-items:center;gap:6px;padding:0 0 5px;margin:0;font-size:13px;line-height:1.2;}
+.xb-full .xb-chat-heading > strong{flex:1;min-width:0;}
+.xb-full .xb-chat-heading > .xb-chat-back{margin-left:auto;flex:0 0 26px;width:26px;height:24px;min-height:24px;padding:0;background:#111;border-color:#65563c;}
+.xb-full .xb-chat-heading > .xb-chat-back > svg{width:15px;height:15px;}
+
+
+/* Éxodo 0.9.78 — menús blancos/negros y contadores centrados */
+.xb-full .xb-hud-popup.xb-grimoire{background:#090909;border:1px solid #454545;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.52);color:#f3f3f3}
+.xb-full .xb-hud-popup.xb-grimoire>.xb-pagehead{padding-bottom:12px;border-bottom:1px solid #2f2f2f;background:transparent}
+.xb-full .xb-hud-popup.xb-grimoire>.xb-pagehead strong{font:700 25px/1.05 Georgia,serif;color:#fff}
+.xb-full .xb-hud-popup.xb-grimoire :is(.xb-head-actions button,button[title^="Editar "],button[title="Ajustar cantidad de espacios"]){background:#151515!important;border:1px solid #3e3e3e!important;color:#f1f1f1!important;border-radius:8px!important;padding:6px!important;min-height:30px;box-shadow:none!important}
+.xb-full .xb-hud-popup.xb-grimoire :is(.xb-head-actions button,button[title^="Editar "],button[title="Ajustar cantidad de espacios"]):hover{background:#1e1e1e!important;border-color:#676767!important}
+.xb-full .xb-hud-popup.xb-grimoire :is(input,select,textarea){background:#0f0f0f!important;color:#f2f2f2!important;border:1px solid #3f3f3f!important;border-radius:8px!important}
+.xb-full .xb-hud-popup.xb-grimoire>section:is([aria-label="Espacios de conjuro"],[aria-label="Contadores personalizados"],.xb-quick-form,.xb-quick-block){color:#f0f0f0!important;gap:12px!important}
+.xb-full .xb-hud-popup.xb-grimoire :is(strong,h1,h2,h3){color:#fff!important}
+.xb-full .xb-hud-popup.xb-grimoire small{color:#c6c6c6!important}
+.xb-full .xb-hud-popup.xb-grimoire>section[aria-label="Contadores personalizados"]>button{background:#121212!important;color:#f2f2f2!important;border:1px solid #3f3f3f!important;border-radius:10px!important;min-height:44px}
+.xb-full .xb-hud-popup.xb-grimoire>section[aria-label="Contadores personalizados"]>div:has(input){position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;width:min(560px,calc(100vw - 32px))!important;max-height:min(84vh,760px)!important;overflow:auto!important;z-index:2147483000!important;padding:18px!important;background:#101010!important;border:1px solid #575757!important;border-radius:14px!important;box-shadow:0 25px 70px rgba(0,0,0,.65)!important}
+.xb-full .xb-hud-popup.xb-grimoire>section[aria-label="Contadores personalizados"]>div:has(input)::before{content:'';position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:-1}
+.xb-full .xb-hud-popup.xb-grimoire .xb-initiative-card{display:grid;gap:10px;padding:12px;border:1px solid #3f3f3f;border-radius:10px;background:#111;margin:4px 0 10px}
+.xb-full .xb-initiative-head{display:flex;align-items:center;justify-content:space-between;color:#fff;font:700 18px Georgia,serif}
+.xb-full .xb-initiative-card .xb-initiative-roll{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;background:#0b0b0b;border:1px solid #444;color:#fff;padding:12px;border-radius:10px}
+.xb-full .xb-initiative-roll strong{font-size:12px;padding:6px 12px;background:#f1f1f1;color:#111;border-radius:999px}
+
+/* 0.9.82 — compact rail and readable initiative */
+.xb-full .xb-hud-popup.xb-grimoire .xb-initiative-roll strong{color:#111!important;background:#eee!important;border-radius:5px;font-weight:700;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact){width:48px;padding-inline:0;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud{width:44px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud-popup{left:52px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap .xb-ac-badge{width:18px;height:19px;left:-1px;bottom:-1px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap .xb-ac-badge svg{width:18px;height:19px;}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap .xb-ac-badge b{font-size:8px;margin-top:0;color:#fff;}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-block{padding:10px 3px 13px;}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-roll-actions>button{background:#171717;border-color:#535353;border-radius:6px;}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-roll-actions>button:hover{background:#262626;border-color:#b3a17d;}
+
+/* 0.9.91 — pure black / white / gold palette */
+.xb-full .xb-hud-popup.xb-grimoire,
+.xb-full .xb-modal-back form.xb-config,
+.xb-full .xb-modal-back .xb-creature,
+.xb-full .xb-files,
+.xb-full .xb-pages,
+.xb-full .xb-context,
+.xb-full .xb-turn-floating,
+.xb-full .xb-turn-order,
+.xb-full .xb-creature-saves{
+  background:#000 !important;
+  color:#fff !important;
+  border-color:#c49b3a !important;
+  box-shadow:0 22px 60px rgba(0,0,0,.72) !important;
+}
+.xb-full .xb-pagehead,
+.xb-full .xb-hud-popup.xb-grimoire>.xb-pagehead,
+.xb-full .xb-files>.xb-pagehead,
+.xb-full .xb-pages>.xb-pagehead,
+.xb-full .xb-turn-floating .xb-pagehead,
+.xb-full .xb-turn-order .xb-pagehead{
+  background:#000 !important;
+  border-bottom:1px solid rgba(196,155,58,.45) !important;
+  color:#fff !important;
+}
+.xb-full .xb-pagehead strong,
+.xb-full .xb-hud-popup.xb-grimoire :is(h1,h2,h3,strong),
+.xb-full .xb-files :is(h1,h2,h3,strong),
+.xb-full .xb-pages :is(h1,h2,h3,strong){
+  color:#fff !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire small,
+.xb-full .xb-files small,
+.xb-full .xb-pages small,
+.xb-full .xb-creature small,
+.xb-full .xb-config small{
+  color:#d9d9d9 !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire :is(input,select,textarea),
+.xb-full .xb-files :is(input,select,textarea),
+.xb-full .xb-pages :is(input,select,textarea),
+.xb-full .xb-creature :is(input,select,textarea),
+.xb-full .xb-config :is(input,select,textarea){
+  background:#000 !important;
+  color:#fff !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  box-shadow:none !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire :is(input,select,textarea):focus,
+.xb-full .xb-files :is(input,select,textarea):focus,
+.xb-full .xb-pages :is(input,select,textarea):focus,
+.xb-full .xb-creature :is(input,select,textarea):focus,
+.xb-full .xb-config :is(input,select,textarea):focus{
+  border-color:#c49b3a !important;
+  outline:none !important;
+  box-shadow:0 0 0 1px rgba(196,155,58,.24) !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire button,
+.xb-full .xb-files button,
+.xb-full .xb-pages button,
+.xb-full .xb-creature button,
+.xb-full .xb-config button{
+  color:#fff;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-btn-primary,
+.xb-full .xb-files .xb-btn-primary,
+.xb-full .xb-creature .xb-btn-primary,
+.xb-full .xb-config button[type='submit']{
+  background:#c49b3a !important;
+  border:1px solid #c49b3a !important;
+  color:#000 !important;
+  font-weight:700 !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-btn-secondary,
+.xb-full .xb-files .xb-btn-secondary,
+.xb-full .xb-creature .xb-btn-secondary,
+.xb-full .xb-config button[type='button']{
+  background:#000 !important;
+  border:1px solid rgba(255,255,255,.26) !important;
+  color:#fff !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-tab.active,
+.xb-full .xb-hud-popup.xb-grimoire .xb-save-fields label,
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-col-title,
+.xb-full .xb-hud-popup.xb-grimoire .xb-initiative-head{
+  color:#fff !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-tab.active{
+  border-bottom-color:#c49b3a !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-initiative-card,
+.xb-full .xb-hud-popup.xb-grimoire .xb-initiative-roll,
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-column,
+.xb-full .xb-hud-popup.xb-grimoire .xb-compact-tools button,
+.xb-full .xb-hud-popup.xb-grimoire .xb-icon-preview,
+.xb-full .xb-hud-popup.xb-grimoire .xb-icon-upload{
+  background:#000 !important;
+  border-color:rgba(196,155,58,.38) !important;
+  color:#fff !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-add{
+  border-color:rgba(196,155,58,.42) !important;
+  color:#fff !important;
+}
+.xb-full .xb-hud-popup.xb-grimoire .xb-quick-actions,
+.xb-full .xb-hud-popup.xb-grimoire .xb-editor-body{
+  background:#000 !important;
+}
+
+/* 0.9.93 — translucent left rail and darker elegant icon buttons */
+.xb-full > main > aside:first-child:not(.xb-dm-compact){
+  background:linear-gradient(180deg, rgba(0,0,0,.58) 0%, rgba(0,0,0,.42) 100%) !important;
+  border-right:1px solid rgba(196,155,58,.18) !important;
+  box-shadow:inset -1px 0 0 rgba(255,255,255,.03), 12px 0 28px rgba(0,0,0,.22) !important;
+  backdrop-filter:blur(10px) saturate(115%);
+  -webkit-backdrop-filter:blur(10px) saturate(115%);
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button{
+  --dice-edge:rgba(188,160,96,.78) !important;
+  --dice-face:linear-gradient(180deg, rgba(10,10,10,.96) 0%, rgba(4,4,4,.92) 100%) !important;
+  color:#d7ccb0 !important;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button::before,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button::before,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button::before{
+  background:var(--dice-edge) !important;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button::after,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button::after,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button::after{
+  background:var(--dice-face) !important;
+  inset:1.4px !important;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button:hover,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button:hover,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button:hover{
+  --dice-edge:rgba(196,155,58,.92) !important;
+  --dice-face:linear-gradient(180deg, rgba(22,18,10,.98) 0%, rgba(10,8,5,.95) 100%) !important;
+  color:#f0dfb4 !important;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button.active,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button.active,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button.active{
+  --dice-edge:#c49b3a !important;
+  --dice-face:linear-gradient(180deg, rgba(38,28,12,.98) 0%, rgba(18,13,6,.96) 100%) !important;
+  color:#ffe8b0 !important;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button > svg,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button > svg{
+  stroke-width:1.7 !important;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap > .xb-token-portrait,
+.xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud .xb-portrait-wrap>.xb-token-portrait{
+  border-color:rgba(196,155,58,.72) !important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.82), 0 0 0 3px rgba(196,155,58,.08) !important;
+}
+.xb-full > main > aside:first-child:not(.xb-dm-compact) > .xb-tool-divider{
+  background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,.92) 18%, rgba(255,255,255,.92) 82%, transparent 100%) !important;
+  opacity:.85 !important;
+}
+
+/* 0.9.94 — keep translucent rail without expensive per-frame backdrop blur. */
+.xb-full > main > aside:first-child:not(.xb-dm-compact){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.58)!important;}
+/* 0.9.95 — allow browser to rasterize at current zoom, not cached base scale. */
+.xb-full .xb-world{will-change:auto!important;image-rendering:auto;}
+.xb-full .xb-world .xb-piece,.xb-full .xb-world .xb-piece>img{will-change:auto!important;image-rendering:auto!important;}
+

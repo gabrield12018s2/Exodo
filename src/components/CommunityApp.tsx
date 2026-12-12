@@ -803,7 +803,7 @@ export default function CommunityApp({
         ) : (boardsOpen || liveBoardsOpen) && role ? (
           <BoardDirectory key={`${community.id}:${user.id}:boards`} communityId={community.id} userId={user.id} role={role} members={members}/>
         ) : activeSheet && role ? (
-          <SheetStarter key={`${community.id}:${activeSheet.id}`} characterId={activeSheet.id} communityId={community.id} editable={activeSheet.user_id===user.id&&!activeSheet.is_archived} characterName={activeSheet.name} imageUrl={activeSheet.image_url} fullPage onCreated={()=>void refreshMySheets()} />
+          <SheetStarter key={`${community.id}:${activeSheet.id}`} characterId={activeSheet.id} communityId={community.id} editable={(activeSheet.user_id===user.id||role==='owner'||role==='admin'||role==='dm')&&!activeSheet.is_archived} staffEdit={role==='owner'||role==='admin'||role==='dm'} characterName={activeSheet.name} imageUrl={activeSheet.image_url} fullPage onCreated={()=>void refreshMySheets()} />
         ) : !selectedChannel ? (
 
           <div className="empty-module">
