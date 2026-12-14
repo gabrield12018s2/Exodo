@@ -65,6 +65,7 @@ import Characters from "@/components/characters/Characters";
 import CharacterRules from "@/components/characters/CharacterRules";
 import Guide from "@/components/guide/Guide";
 import Market from "@/components/market/Market";
+import ShopCatalogSettings from "@/components/market/ShopCatalogSettings";
 import {Bank,RestrictionsPanel} from "@/components/economy/OwnerTools";
 import Treasury from "@/components/economy/Treasury";
 import { OfficialButton } from "@/components/official/OfficialPanel";
@@ -673,7 +674,7 @@ export default function CommunityApp({
                   );
                 })}
 
-                {role==='owner'&&<div className="channel-group"><div className="group-title">PROPIETARIO</div>{[['owner-restrictions','Restricciones'],['owner-bank','Banco']].map(([id,name])=><button key={id} className={`channel ${!activeSheet&&!boardsOpen&&selectedChannel?.id===id?'selected':''}`} onClick={()=>{setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSelectedChannel({id,name,type:'character_rules',community_id:community.id,category_id:null,description:'',position:0,external_url:null,created_at:'',updated_at:''});if(window.innerWidth<=500)setSidebarOpen(false)}}><Shield size={17}/><span>{name}</span></button>)}</div>}
+                {role==='owner'&&<div className="channel-group"><div className="group-title">PROPIETARIO</div>{[['owner-restrictions','Restricciones'],['owner-bank','Banco'],['owner-shops','Tiendas']].map(([id,name])=><button key={id} className={`channel ${!activeSheet&&!boardsOpen&&selectedChannel?.id===id?'selected':''}`} onClick={()=>{setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSelectedChannel({id,name,type:'character_rules',community_id:community.id,category_id:null,description:'',position:0,external_url:null,created_at:'',updated_at:''});if(window.innerWidth<=500)setSidebarOpen(false)}}><Shield size={17}/><span>{name}</span></button>)}</div>}
                 <div className="channel-group ex-my-sheets">
                   <button className="group-title category-toggle" onClick={()=>setSheetFolderClosed(v=>!v)} aria-expanded={!sheetFolderClosed}>{sheetFolderClosed?<ChevronRight size={12}/>:<ChevronDown size={12}/>}<span>Mis hojas</span></button>
                   {!sheetFolderClosed&&<>{sheetListError?<button className="channel" onClick={()=>void refreshMySheets()}>Reintentar carga</button>:mySheets.length===0?<small className="ex-sheet-empty">Sin hojas todavía</small>:mySheets.map(c=><button key={c.id} className={`channel ${activeSheet?.id===c.id?'selected':''}`} onClick={()=>openSheet(c)}><ScrollText size={17}/><span>{c.name}</span></button>)}</>}
@@ -832,6 +833,8 @@ export default function CommunityApp({
           <Market key={`${community.id}:${user.id}:${selectedChannel.type}`} communityId={community.id} userId={user.id} role={role} members={members} mode={selectedChannel.type} />
         ) : selectedChannel.id === "owner-restrictions" && role === "owner" ? (
           <RestrictionsPanel key={community.id} communityId={community.id}/>
+        ) : selectedChannel.id === "owner-shops" && role === "owner" ? (
+          <ShopCatalogSettings key={community.id} communityId={community.id}/>
         ) : selectedChannel.id === "owner-bank" && role === "owner" ? (
           <Bank key={community.id} communityId={community.id} members={members}/>
         ) : selectedChannel.type === "character_rules" && role === "owner" ? (
