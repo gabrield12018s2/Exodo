@@ -233,7 +233,7 @@
 .xb-full .xb-creature-saves{
   background:#000 !important;
   color:#fff !important;
-  border-color:#c49b3a !important;
+  border-color:#c9b38a !important;
   box-shadow:0 22px 60px rgba(0,0,0,.72) !important;
 }
 .xb-full .xb-pagehead,
@@ -243,7 +243,7 @@
 .xb-full .xb-turn-floating .xb-pagehead,
 .xb-full .xb-turn-order .xb-pagehead{
   background:#000 !important;
-  border-bottom:1px solid rgba(196,155,58,.45) !important;
+  border-bottom:1px solid rgba(201,179,138,.45) !important;
   color:#fff !important;
 }
 .xb-full .xb-pagehead strong,
@@ -274,9 +274,9 @@
 .xb-full .xb-pages :is(input,select,textarea):focus,
 .xb-full .xb-creature :is(input,select,textarea):focus,
 .xb-full .xb-config :is(input,select,textarea):focus{
-  border-color:#c49b3a !important;
+  border-color:#c9b38a !important;
   outline:none !important;
-  box-shadow:0 0 0 1px rgba(196,155,58,.24) !important;
+  box-shadow:0 0 0 1px rgba(201,179,138,.24) !important;
 }
 .xb-full .xb-hud-popup.xb-grimoire button,
 .xb-full .xb-files button,
@@ -289,8 +289,8 @@
 .xb-full .xb-files .xb-btn-primary,
 .xb-full .xb-creature .xb-btn-primary,
 .xb-full .xb-config button[type='submit']{
-  background:#c49b3a !important;
-  border:1px solid #c49b3a !important;
+  background:#c9b38a !important;
+  border:1px solid #c9b38a !important;
   color:#000 !important;
   font-weight:700 !important;
 }
@@ -309,7 +309,7 @@
   color:#fff !important;
 }
 .xb-full .xb-hud-popup.xb-grimoire .xb-quick-tab.active{
-  border-bottom-color:#c49b3a !important;
+  border-bottom-color:#c9b38a !important;
 }
 .xb-full .xb-hud-popup.xb-grimoire .xb-initiative-card,
 .xb-full .xb-hud-popup.xb-grimoire .xb-initiative-roll,
@@ -318,11 +318,11 @@
 .xb-full .xb-hud-popup.xb-grimoire .xb-icon-preview,
 .xb-full .xb-hud-popup.xb-grimoire .xb-icon-upload{
   background:#000 !important;
-  border-color:rgba(196,155,58,.38) !important;
+  border-color:rgba(201,179,138,.38) !important;
   color:#fff !important;
 }
 .xb-full .xb-hud-popup.xb-grimoire .xb-quick-add{
-  border-color:rgba(196,155,58,.42) !important;
+  border-color:rgba(201,179,138,.42) !important;
   color:#fff !important;
 }
 .xb-full .xb-hud-popup.xb-grimoire .xb-quick-actions,
@@ -333,7 +333,7 @@
 /* 0.9.93 — translucent left rail and darker elegant icon buttons */
 .xb-full > main > aside:first-child:not(.xb-dm-compact){
   background:linear-gradient(180deg, rgba(0,0,0,.58) 0%, rgba(0,0,0,.42) 100%) !important;
-  border-right:1px solid rgba(196,155,58,.18) !important;
+  border-right:1px solid rgba(201,179,138,.18) !important;
   box-shadow:inset -1px 0 0 rgba(255,255,255,.03), 12px 0 28px rgba(0,0,0,.22) !important;
   backdrop-filter:blur(10px) saturate(115%);
   -webkit-backdrop-filter:blur(10px) saturate(115%);
@@ -341,7 +341,7 @@
 .xb-full > main > aside:first-child:not(.xb-dm-compact) > button,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button{
-  --dice-edge:rgba(188,160,96,.78) !important;
+  --dice-edge:rgba(169,148,110,.78) !important;
   --dice-face:linear-gradient(180deg, rgba(10,10,10,.96) 0%, rgba(4,4,4,.92) 100%) !important;
   color:#d7ccb0 !important;
   filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));
@@ -360,16 +360,16 @@
 .xb-full > main > aside:first-child:not(.xb-dm-compact) > button:hover,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button:hover,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button:hover{
-  --dice-edge:rgba(196,155,58,.92) !important;
+  --dice-edge:rgba(201,179,138,.92) !important;
   --dice-face:linear-gradient(180deg, rgba(22,18,10,.98) 0%, rgba(10,8,5,.95) 100%) !important;
-  color:#f0dfb4 !important;
+  color:#e5d4b4 !important;
 }
 .xb-full > main > aside:first-child:not(.xb-dm-compact) > button.active,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button.active,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud > button.active{
-  --dice-edge:#c49b3a !important;
+  --dice-edge:#c9b38a !important;
   --dice-face:linear-gradient(180deg, rgba(38,28,12,.98) 0%, rgba(18,13,6,.96) 100%) !important;
-  color:#ffe8b0 !important;
+  color:#e5d4b4 !important;
 }
 .xb-full > main > aside:first-child:not(.xb-dm-compact) > button > svg,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-ruler-options > button > svg,
@@ -379,8 +379,8 @@
 }
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-portrait-wrap > .xb-token-portrait,
 .xb-full > main > aside:first-child:not(.xb-dm-compact) .xb-hud .xb-portrait-wrap>.xb-token-portrait{
-  border-color:rgba(196,155,58,.72) !important;
-  box-shadow:0 0 0 1px rgba(0,0,0,.82), 0 0 0 3px rgba(196,155,58,.08) !important;
+  border-color:rgba(201,179,138,.72) !important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.82), 0 0 0 3px rgba(201,179,138,.08) !important;
 }
 .xb-full > main > aside:first-child:not(.xb-dm-compact) > .xb-tool-divider{
   background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,.92) 18%, rgba(255,255,255,.92) 82%, transparent 100%) !important;
