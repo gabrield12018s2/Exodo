@@ -18,6 +18,9 @@ import {
   ScrollText,
   CalendarDays,
   Store,
+  Sparkles,
+  FlaskConical,
+  Swords,
   Backpack,
   Coins,
   BookOpen,
@@ -401,6 +404,10 @@ export default function CommunityApp({
   }
 
   function renderChannel(channel: Channel) {
+    if(channel.type==='general_shop'){
+      const sections=[{id:channel.id,name:'Tienda mágica',Icon:Sparkles},{id:channel.id+':common',name:'Tienda común',Icon:Swords},{id:channel.id+':potions',name:'Tienda de pociones',Icon:FlaskConical}];
+      return <>{sections.map(({id,name,Icon})=><button key={id} type="button" draggable={id===channel.id&&isAdmin&&!orderBusy} onDragStart={e=>startDrag(e,{kind:'channel',id:channel.id})} onDragEnd={endDrag} onDragOver={e=>{if(drag.current?.kind==='channel'&&drag.current.id!==channel.id)hoverDrop(e,`ch-${channel.id}-${afterHalf(e)?'after':'before'}`)}} onDrop={e=>dropChannel(e,channel.category_id,channel.id)} className={`channel ${!boardsOpen&&!liveBoardsOpen&&!activeSheet&&selectedChannel?.id===id?'selected':''}`} onClick={()=>{setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSelectedChannel({...channel,id,name});if(window.innerWidth<=500)setSidebarOpen(false)}}><Icon size={17}/><span>{name}</span></button>)}</>;
+    }
     const Icon = channelIcons[channel.type] || Hash;
 
     return (
@@ -746,7 +753,7 @@ export default function CommunityApp({
           <CurrentIcon size={20} />
 
           <h1>
-            {liveBoardsOpen ? "Tableros activos" : boardsOpen ? "Tableros" : activeSheet?.name || selectedChannel?.name || community.name}
+            {liveBoardsOpen ? "Tableros activos" : boardsOpen ? "Tableros" : activeSheet?.name || (selectedChannel?.type==='general_shop'?(selectedChannel.id.endsWith(':potions')?'Tienda de pociones':selectedChannel.id.endsWith(':common')?'Tienda común':'Tienda mágica'):selectedChannel?.name) || community.name}
           </h1>
 
           <div className="spacer" />
@@ -830,7 +837,7 @@ export default function CommunityApp({
         ) : selectedChannel.type === "characters" && role ? (
           <Characters key={`${community.id}:${user.id}`} communityId={community.id} userId={user.id} role={role} members={members} onOpenSheet={openSheet} onCharactersChanged={()=>void refreshMySheets()} />
         ) : (selectedChannel.type === "shop" || selectedChannel.type === "general_shop" || selectedChannel.type === "inventory") && role ? (
-          <Market key={`${community.id}:${user.id}:${selectedChannel.type}`} communityId={community.id} userId={user.id} role={role} members={members} mode={selectedChannel.type} />
+          <Market key={`${community.id}:${user.id}:${selectedChannel.type}:${selectedChannel.id}`} communityId={community.id} userId={user.id} role={role} members={members} mode={selectedChannel.type} shopSection={selectedChannel.type==='general_shop'?(selectedChannel.id.endsWith(':potions')?'potions':selectedChannel.id.endsWith(':common')?'common':'magic'):undefined} />
         ) : selectedChannel.id === "owner-restrictions" && role === "owner" ? (
           <RestrictionsPanel key={community.id} communityId={community.id}/>
         ) : selectedChannel.id === "owner-shops" && role === "owner" ? (
