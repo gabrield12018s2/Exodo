@@ -53,7 +53,7 @@ type SheetData = {
   equipment: {equipment_id: string; item_name: string}[];
 };
 
-export default function BoardHud({characters,communityId,sessionId,boardId,onRoll,vitals,activeCreatureId,onSaveCast}: {onSaveCast?:(cast:SaveCast)=>void;activeCreatureId?:string;characters: BoardCharacter[];communityId?:string;sessionId?:string;boardId?:string;onRoll:(r:RollEntry)=>void;vitals:Record<string,Vital>}) {
+export default function BoardHud({characters,communityId,sessionId,boardId,onRoll,vitals,activeCreatureId,onSaveCast,creatureRows}: {creatureRows?:Record<string,{info:Record<string,unknown>}>;onSaveCast?:(cast:SaveCast)=>void;activeCreatureId?:string;characters: BoardCharacter[];communityId?:string;sessionId?:string;boardId?:string;onRoll:(r:RollEntry)=>void;vitals:Record<string,Vital>}) {
   const [db] = useState(createClient);
   const [selectedId, setSelectedId] = useState('');
   const [menu, setMenu] = useState('');
@@ -140,8 +140,9 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     };
   }, [character?.character_id, db, menu,sheetRevision]);
 
-  const creature=useMemo(()=>{if(!character||character.character_id)return null;try{return JSON.parse(localStorage.getItem(creatureKey(character.id))||'null') as {scores:number[];saves:number[];speed:number;type:string;cr:string;notes:string}|null}catch{return null}},[character?.id,character?.character_id]);
-  function abilityBonus(key?:string){if(key&&creature)return mod(creature.scores[Number(key)]??10);if(!data||!key)return 0;const i=Number(key);return mod(data.overrides[`score${i}`]??stats(data.origin,data.levels).scores[i]);}
+  const creatureSnapshot=character?creatureRows?.[character.id]?.info:undefined;
+  const creature=useMemo(()=>{if(!character||character.character_id)return null;try{const raw=(creatureSnapshot??JSON.parse(localStorage.getItem(creatureKey(character.id))||'null')) as {scores?:number[];modifiers?:number[];saves?:number[];speed:number;type:string;cr:string;notes:string}|null;if(!raw||!Array.isArray(raw.scores))return null;const scores=Array.from({length:6},(_,i)=>raw.scores?.[i]??10);const modifiers=scores.map((n,i)=>raw.modifiers?.[i]??mod(n));return {...raw,scores,modifiers,saves:scores.map((n,i)=>raw.saves?.[i]??modifiers[i])}}catch{return null}},[character?.id,character?.character_id,creatureSnapshot]);
+  function abilityBonus(key?:string){if(key&&creature)return (creature.modifiers[Number(key)]??0);if(!data||!key)return 0;const i=Number(key);return mod(data.overrides[`score${i}`]??stats(data.origin,data.levels).scores[i]);}
   function attackFormula(q:QuickRoll){return q.attackAbility?appendModifier(q.attack,abilityBonus(q.attackAbility),abilityTags[Number(q.attackAbility)]):q.attack;}
   const currentProf=data?(data.overrides.prof??stats(data.origin,data.levels).prof):0;
   const quick=character?.character_id?shared.rows.map(a=>{if(a.boardRoll)return a.boardRoll;const m=a.ability==='none'?0:abilityBonus(String(a.ability??'0'));let damage=String(a.damage??'');if(damage&&a.damageType&&!damage.includes('(')&&!['Curación','Otro'].includes(String(a.damageType)))damage=damage.replace(/(\d+d\d+)/i,`$1(${String(a.damageType).toLowerCase()})`);if(damage&&a.addAbility&&m)damage=appendModifier(damage,m);return {id:a.id,name:a.name,attack:a.attack==='Sin tirada'||a.attack==='Salvación'?'':String(m+Number(a.bonus||0)),damage,description:String(a.description??''),autoProficiency:!!a.proficient,save:a.attack==='Salvación'?{attribute:Math.max(0,abilityLabels.indexOf(String(a.saveAbility))),dc:Number(a.dc)||8+currentProf+m+Number(a.bonus||0),shape:'Individual',size:5,width:5,range:10000,success:'half'}:undefined} as QuickRoll}):localQuick;
@@ -150,7 +151,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   function editQuick(q:QuickRoll){D({...q,attack:attackFormula(q),damage:damageFormula(q),attackAbility:undefined,damageAbility:undefined,damageType:undefined});QE('')}
   const rows = useMemo<{name:string;bonus:number;damage?:string;description?:string}[]>(() => {
     if(creature&&menu==='Salvaciones')return abilityLabels.map((name,i)=>({name,bonus:creature.saves[i]}));
-    if(creature&&menu==='Competencias')return [{name:'Iniciativa',bonus:mod(creature.scores[1]??10)},...abilityLabels.map((name,i)=>({name,bonus:mod(creature.scores[i]??10)})),...Object.entries(skillStats).map(([name,i])=>({name,bonus:mod(creature.scores[i]??10)}))];
+    if(creature&&menu==='Competencias')return [{name:'Iniciativa',bonus:creature.modifiers[1]},...abilityLabels.map((name,i)=>({name,bonus:creature.modifiers[i]})),...Object.entries(skillStats).map(([name,i])=>({name,bonus:creature.modifiers[i]}))];
     if (!data || !character) return [] as {name: string; bonus: number; damage?: string;description?:string}[];
 
     const {origin, levels, overrides} = data;
@@ -260,7 +261,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
             <p>{error}</p>
           ) : !data && !creature && menu!=='Tiradas' ? (
             <p>{character.character_id ? 'Cargando hoja…' : 'Personaje sin hoja vinculada.'}</p>
-          ) : menu === 'Hoja' && creature ? (<div className="xb-creature-sheet"><h3>{character.name}</h3><p>{creature.type} · CR {creature.cr||'—'} · {creature.speed} ft</p><p>{abilityLabels.map((a,i)=>`${a} ${creature.scores[i]}`).join(' · ')}</p><p style={{whiteSpace:'pre-wrap'}}>{creature.notes}</p></div>) : menu === 'Hoja' ? (
+          ) : menu === 'Hoja' && creature ? (<div className="xb-creature-sheet"><h3>{character.name}</h3><p>{creature.type} · CR {creature.cr||'—'} · {creature.speed} ft</p><p>{abilityLabels.map((a,i)=>`${a} ${creature.scores[i]} (${signed(creature.modifiers[i])}; salvación ${signed(creature.saves[i])})`).join(' · ')}</p><p style={{whiteSpace:'pre-wrap'}}>{creature.notes}</p></div>) : menu === 'Hoja' ? (
             <div className="xb-sheet-wrap">
               <PlaySheet communityId={communityId}
                 key={character.id}
