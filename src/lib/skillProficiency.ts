@@ -12,6 +12,7 @@ export function skillProficiencyBonus(proficiency: number, mode: SkillProficienc
 export type ExpertiseLevel = {class_key: string; expertise?: string[]};
 export function expertiseGrant(key: string, level: number): number {
   if (key === 'wizard' && level === 2) return 1;
+  if (key === 'ranger' && level === 2) return 1;
   if ((key === 'bard' && [2,9].includes(level)) || (key === 'rogue' && [1,6].includes(level)) || (key === 'ranger' && level === 9)) return 2;
   return 0;
 }

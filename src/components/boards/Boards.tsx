@@ -85,7 +85,10 @@ export default function Boards({communityId,userId,initialBoardId,onExit}:{commu
  const seedPending=useRef(new Set<string>());
  useEffect(()=>{if(!board)return;for(const c of roster){const v=baseVitals[c.id];if(!c.character_id||!v?.sheetReady||pjCombat.rows[c.id]||seedPending.current.has(c.id))continue;seedPending.current.add(c.id);void db.rpc('exodo_pj_combat_seed',{cid:c.id,vit:{hp:Math.min(v.max,v.hp??v.max),max:v.max,temp:v.temp??0,ac:v.ac}}).then(({error})=>{if(error){E(error.message);setTimeout(()=>seedPending.current.delete(c.id),30000)}else window.dispatchEvent(new Event('exodo-pj-combat'))});}},[db,board?.id,roster,baseVitals,pjCombat.rows,userId]);
  const visualRoster=baseVisualRoster.map(c=>({...c,token_url:appearance.rows[c.id]?.token||c.token_url,portrait_override:appearance.rows[c.id]?.portrait}));
- const activeCreature=roster.find(c=>c.id===pages.find(p=>p.id===pid)?.pieces.find(p=>p.id===selected)?.board_character_id&&creatureInfo(c.id));
+ const selectedCreature=roster.find(c=>c.id===pages.find(p=>p.id===pid)?.pieces.find(p=>p.id===selected)?.board_character_id&&creatureInfo(c.id));
+ const [lastCreature,setLastCreature]=useState<{board:string;id:string}|null>(null);
+ useEffect(()=>{if(selectedCreature&&board)setLastCreature(old=>old?.board===board.id&&old.id===selectedCreature.id?old:{board:board.id,id:selectedCreature.id});},[board?.id,selectedCreature?.id]);
+ const activeCreature=selectedCreature||roster.find(c=>lastCreature?.board===board?.id&&c.id===lastCreature?.id&&creatureInfo(c.id));
  useEffect(()=>{VO('');castAnchor.current=null;SC(null);SA(null);DF('');lastClick.current=null},[pid,board?.id]);
  useEffect(()=>{if(vitalOpen!==selected)VO('')},[selected]);
  function pieceImage(p:Piece){const r=roster.find(c=>c.id===p.board_character_id),a=r?.character_id?characterArt[r.character_id]:undefined;return (r&&appearance.rows[r.id]?.token)||a?.token_url||r?.token_path||a?.image_url||r?.image_url||p.image_path;}

@@ -10,6 +10,7 @@ import {createClient} from '@/lib/supabase/client';
 import {usePjResistance,ResistanceList,resistanceTypes,resistanceKey} from "./PjResistance";
 import PlaySheet from '../characters/PlaySheet';
 import CharacterNotes from '../characters/CharacterNotes';
+import {hasSavingProficiency} from '@/lib/savingProficiency';
 import {abilities, classes, backgrounds, skillStats, stats, mod, type Origin, type Level} from '@/lib/dnd2024';
 import type {RollEntry} from './RollChat';
 import {creatureKey} from './CreatureCreator';
@@ -76,10 +77,11 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
 
 
   useEffect(()=>{if(activeCreatureId){setSelectedId(activeCreatureId);setMenu('');}},[activeCreatureId]);
-  const isCreature=(id:string)=>{try{return !!localStorage.getItem(creatureKey(id))}catch{return false}};
+  const isCreature=(id:string)=>{try{return !!creatureRows?.[id]||!!localStorage.getItem(creatureKey(id))}catch{return false}};
   const people=characters.filter(x=>!x.pet_id&&!isCreature(x.id));
   const companions=characters.filter(x=>!!x.pet_id||isCreature(x.id));
   const character = characters.find(x => x.id === selectedId) || people[0] || characters.find(x=>x.id===activeCreatureId) || companions[0];
+  useEffect(()=>{setCritical(false)},[character?.id]);
   const initiativeKey=`exodo:initiative-formula:${character?.character_id||character?.id||''}`;
   useEffect(()=>{SetInitiativeConfig(false);try{SetInitiativeDice(localStorage.getItem(initiativeKey)||'')}catch{SetInitiativeDice('')}},[initiativeKey]);
   function initiativeFormula(bonus:number){const old=typeof window!=='undefined'?localStorage.getItem(initiativeKey.replace('initiative-formula','initiative-dice')):'';return initiativeDice||`1d20${signed(bonus)}${old?`+${old}`:''}`;}
@@ -138,7 +140,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     return () => {
       alive = false;
     };
-  }, [character?.character_id, db, menu,sheetRevision]);
+  }, [character?.character_id, db,sheetRevision]);
 
   const creatureSnapshot=character?creatureRows?.[character.id]?.info:undefined;
   const creature=useMemo(()=>{if(!character||character.character_id)return null;try{const raw=(creatureSnapshot??JSON.parse(localStorage.getItem(creatureKey(character.id))||'null')) as {scores?:number[];modifiers?:number[];saves?:number[];speed:number;type:string;cr:string;notes:string}|null;if(!raw||!Array.isArray(raw.scores))return null;const scores=Array.from({length:6},(_,i)=>raw.scores?.[i]??10);const modifiers=scores.map((n,i)=>raw.modifiers?.[i]??mod(n));return {...raw,scores,modifiers,saves:scores.map((n,i)=>raw.saves?.[i]??modifiers[i])}}catch{return null}},[character?.id,character?.character_id,creatureSnapshot]);
@@ -164,7 +166,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
         name,
         bonus:
           overrides[`save${index}`] ??
-          (mod(scores[index]) + ((overrides[`saveprof:${index}`]===undefined?classes[levels[0].class_key]?.saves.includes(index):overrides[`saveprof:${index}`]===1) ? prof : 0)),
+          (mod(scores[index]) + ((overrides[`saveprof:${index}`]===undefined?hasSavingProficiency(classes[levels[0].class_key]?.saves,levels,index):overrides[`saveprof:${index}`]===1) ? prof : 0)),
       }));
     }
 
@@ -199,15 +201,15 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     if (sessionId) {
       const {data,error}=await db.rpc('exodo_submit_roll',{s:sessionId,r:character.id,label,modifier:bonus,roll_mode:mode});
       if(error){setRoll(error.message);return;}
-      if(data?.id&&Array.isArray(data.dice))onRoll(data as RollEntry);window.dispatchEvent(new Event("exodo-attack-refresh"));setRoll(`${name}: ${data.total}`);return;
+      if(data?.id&&Array.isArray(data.dice)){onRoll(data as RollEntry);if(kind==='Ataque'){const natural=Number(data.total)-bonus;setCritical(natural===20);}}window.dispatchEvent(new Event("exodo-attack-refresh"));setRoll(`${name}: ${data.total}`);return;
     }
     const a=1+Math.floor(Math.random()*20), b=1+Math.floor(Math.random()*20);
     const value=mode==='adv'?Math.max(a,b):mode==='dis'?Math.min(a,b):a;
     const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label,mode,dice:mode==='normal'?[a]:[a,b],bonus,total:value+bonus,created_at:new Date().toISOString()};
-    onRoll(entry);setRoll(`${name}: ${entry.total}`);
+    if(kind==='Ataque')setCritical(value===20);onRoll(entry);setRoll(`${name}: ${entry.total}`);
   }
 
-  async function rollDamage(name:string,formula:string,description?:string,damageType?:string,iconPath?:string){if(!character)return;const f=parseDamage(formula);if(!f){setRoll('Fórmula no válida: '+formula);return}if(critical&&f.groups.reduce((n,g)=>n+g.count,0)>25){setRoll('El crítico excede el límite de 50 dados.');return}const damageGroups=f.groups.map(g=>({...g,count:g.count*(critical?2:1),dice:Array.from({length:g.count*(critical?2:1)},()=>1+Math.floor(Math.random()*g.sides))}));if(critical)formula=criticalFormula(formula);const dice=damageGroups.flatMap(g=>g.dice);const total=dice.reduce((a,b)=>a+b,0)+f.bonus;const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:[`Daño: ${name}`,iconPath?`Icono de tirada: ${iconPath}`:undefined,description].filter(Boolean).join('\n'),mode:'damage',dice,bonus:f.bonus,total,created_at:new Date().toISOString(),formula,damageType,damageGroups};if(sessionId){const {data,error}=await db.rpc("exodo_damage_roll_publish",{s:sessionId,entry});if(error){setRoll(error.message);return;}onRoll(data?.id?data as RollEntry:entry);window.dispatchEvent(new Event("exodo-damage-refresh"));}else onRoll(entry);setRoll(`${name}: ${total}`)}
+  async function rollDamage(name:string,formula:string,description?:string,damageType?:string,iconPath?:string){if(!character)return;const f=parseDamage(formula);if(!f){setRoll('Fórmula no válida: '+formula);return}if(critical&&f.groups.reduce((n,g)=>n+g.count,0)>25){setRoll('El crítico excede el límite de 50 dados.');return}const damageGroups=f.groups.map(g=>({...g,count:g.count*(critical?2:1),dice:Array.from({length:g.count*(critical?2:1)},()=>1+Math.floor(Math.random()*g.sides))}));if(critical)formula=criticalFormula(formula);const dice=damageGroups.flatMap(g=>g.dice);const total=dice.reduce((a,b)=>a+b,0)+f.bonus;const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:[`Daño: ${name}`,iconPath?`Icono de tirada: ${iconPath}`:undefined,critical?'Daño crítico':undefined,description].filter(Boolean).join('\n'),mode:'damage',dice,bonus:f.bonus,total,created_at:new Date().toISOString(),formula,damageType,damageGroups};if(sessionId){const {data,error}=await db.rpc("exodo_damage_roll_publish",{s:sessionId,entry});if(error){setRoll(error.message);return;}onRoll(data?.id?data as RollEntry:entry);window.dispatchEvent(new Event("exodo-damage-refresh"));}else onRoll(entry);setRoll(`${name}: ${total}`)}
   return (
     <div className="xb-hud">
       {activeCreatureId===character.id&&creature&&<div className="xb-creature-saves"><div className="xb-creature-saves-head"><strong>{character.name} · Salvaciones</strong><select aria-label="Modo de salvación" value={mode} onChange={e=>setMode(e.target.value)}><option value="normal">Normal</option><option value="adv">Ventaja</option><option value="dis">Desventaja</option></select></div><div className="xb-creature-saves-grid">{abilityLabels.map((a,i)=><button key={a} onClick={()=>void rollDice(a,creature.saves[i],undefined,undefined,undefined,'Salvación')}><small>{a}</small><strong>{signed(creature.saves[i])}</strong></button>)}</div></div>}
