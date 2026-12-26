@@ -1,0 +1,13 @@
+.xcShell .profile .ex-looks{position:relative;flex:none}
+.xcShell .profile .ex-looks button{display:flex;align-items:center;justify-content:center;gap:5px;border-radius:9px;background:#0004;color:var(--ex-gilt);border:1px solid var(--ice-line);padding:6px;cursor:pointer}
+.xcShell .profile .ex-looks button:is(:hover,:focus-visible,[aria-expanded=true]){border-color:currentColor}
+.ex-looks button[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.xcShell .profile .ex-looks-list{position:absolute;z-index:200;bottom:calc(100% + 13px);right:-36px;display:grid;gap:6px;width:206px;max-height:70dvh;overflow:auto;padding:10px;box-sizing:border-box;background:var(--n-ink,#0d2032fa);border:1px solid var(--ice-line);border-radius:13px;box-shadow:0 10px 32px #0007}
+.ex-looks-list>strong{font:700 12px var(--ex-display);color:var(--ex-gilt);padding:2px 3px 5px}
+.xcShell .profile .ex-looks-list button{--tone:#c1e5ff;background-size:cover;background-position:center 42%;color:#fff;justify-content:start;gap:9px;padding:10px;height:48px;font:600 14px Georgia,serif}
+.ex-looks-list [data-tone=classic]{--tone:#f2cd82!important}
+.ex-looks-list [data-tone=night]{--tone:#d5aaff!important;background-position:center 68%!important}
+.xcShell .profile .ex-looks-list button[aria-pressed=true]{border-color:var(--tone)}
+.ex-looks-list button svg{color:var(--tone)}
+.ex-looks-list button span{margin-left:auto;background:#070709bb;border:1px solid #fff7;border-radius:50%;display:grid;place-items:center;width:17px;height:17px;font:700 12px system-ui}
+.ex-looks-list button[aria-pressed=true] span{background:var(--tone);border-color:transparent;color:#0b0810}

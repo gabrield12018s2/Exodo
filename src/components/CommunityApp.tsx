@@ -1,4 +1,7 @@
 "use client";
+import "./theme-menu.css";
+import "./compact-shell.css";
+import {Sun as DayIcon,Moon as NightIcon,Crown as ClassicIcon} from "lucide-react";
 
 import { useEffect, useState, useRef } from "react";
 import type { DragEvent } from "react";
@@ -10,7 +13,6 @@ import {
   Gem,
   Hash,
   Plus,
-  Bell,
   Settings,
   ChevronDown,
   ChevronRight,
@@ -29,7 +31,6 @@ import {
   Crown,
   User,
   Menu,
-  Search,
   MessageSquare,
   Headphones,
   UserPlus,
@@ -490,7 +491,7 @@ export default function CommunityApp({
   // ==================================================
 
   return (
-    <div className="exodo">
+    <div className="exodo xcShell">
 
       {/* BARRA DE COMUNIDADES */}
 
@@ -506,6 +507,7 @@ export default function CommunityApp({
           <Gem size={27} />
         </button>
 
+        <button type="button" className="icon-button xcMenu" aria-label="Mostrar u ocultar menú" title="Mostrar u ocultar menú" aria-expanded={sidebarOpen} onClick={()=>setSidebarOpen(open=>!open)}><Menu size={20}/></button>
         <OfficialButton />
         <div className="community-divider" />
 
@@ -542,13 +544,7 @@ export default function CommunityApp({
 
         <div className="spacer" />
 
-        <button
-          className="icon-button"
-          title="Configuración"
-          disabled
-        >
-          <Settings size={20} />
-        </button>
+        
 
       </aside>
 
@@ -627,7 +623,7 @@ export default function CommunityApp({
                 {/* CANALES SIN CATEGORÍA */}
 
                 {channels
-                  .filter((channel) => !channel.category_id)
+                  .filter((channel) => channel.type !== "inventory" && !channel.category_id)
                   .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
 
                 {/* CATEGORÍAS PERSONALIZADAS */}
@@ -670,7 +666,7 @@ export default function CommunityApp({
                         channels
                           .filter(
                             (channel) =>
-                              channel.category_id ===
+                              channel.type !== "inventory" && channel.category_id ===
                               category.id
                           )
                           .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
@@ -719,6 +715,7 @@ export default function CommunityApp({
               </span>
             </div>
 
+            <ThemeSwitch/>
             <button
               className="icon-button"
               onClick={() => setProfileOpen(true)}
@@ -738,43 +735,9 @@ export default function CommunityApp({
 
       <main className="main">
 
-        <header className="topbar">
-
-          <button
-            className="icon-button"
-            onClick={() =>
-              setSidebarOpen(!sidebarOpen)
-            }
-            title="Mostrar u ocultar menú"
-          >
-            <Menu size={20} />
-          </button>
-
-          <CurrentIcon size={20} />
-
-          <h1>
+        <h1 className="xcScreenTitle">
             {liveBoardsOpen ? "Tableros activos" : boardsOpen ? "Tableros" : activeSheet?.name || (selectedChannel?.type==='general_shop'?(selectedChannel.id.endsWith(':potions')?'Tienda de pociones':selectedChannel.id.endsWith(':common')?'Tienda común':'Tienda mágica'):selectedChannel?.name) || community.name}
           </h1>
-
-          <div className="spacer" />
-
-          <button
-            className="icon-button"
-            title="Buscar"
-            disabled
-          >
-            <Search size={19} />
-          </button>
-
-          <button
-            className="icon-button"
-            title="Notificaciones"
-            disabled
-          >
-            <Bell size={19} />
-          </button>
-
-        </header>
 
         {loading ? (
 
@@ -1003,4 +966,38 @@ export default function CommunityApp({
 
     </div>
   );
+}
+
+
+const themes=[
+ {key:'snow',name:'Nieve',Icon:DayIcon,image:'invierno'},
+ {key:'night',name:'Catedral',Icon:NightIcon,image:'catedral'},
+ {key:'classic',name:'Clásico',Icon:ClassicIcon,image:'clasico'}
+];
+function ThemeSwitch(){
+ const [theme,setTheme]=useState('snow'),[open,setOpen]=useState(false);
+ const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
+ const current=themes.find(t=>t.key===theme)??themes[0];
+ useEffect(()=>{setTheme(document.documentElement.dataset.exTheme||'snow')},[]);
+ useEffect(()=>{
+  if(!open)return;
+  function outside(e:PointerEvent){if(!root.current?.contains(e.target as Node))setOpen(false)}
+  document.addEventListener('pointerdown',outside);
+  return ()=>document.removeEventListener('pointerdown',outside);
+ },[open]);
+ function close(){setOpen(false);trigger.current?.focus()}
+ return <div className="ex-looks" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setOpen(false)}}
+ onKeyDown={e=>{if(e.key==='Escape'&&open){e.stopPropagation();close()}}}>
+  <button ref={trigger} type="button" aria-label={'Cambiar tema. Actual '+current.name} title={'Tema · '+current.name} aria-expanded={open} onClick={()=>setOpen(!open)}>
+   <current.Icon size={16}/><ChevronDown size={12}/>
+  </button>
+  {open&&<div role="group" aria-label="Tema de Éxodo" className="ex-looks-list">
+    <strong>Apariencia</strong>
+    {themes.map(({key,name,Icon,image})=><button type="button" key={key} data-tone={key} aria-pressed={theme===key}
+     style={{backgroundImage:'linear-gradient(90deg,#030305ed,#060609aa 52%,#02020333),url(/exodo-'+image+'.webp)'}}
+     onClick={()=>{document.documentElement.dataset.exTheme=key;setTheme(key);try{localStorage.setItem('exodo.theme',key)}catch{}close()}}>
+     <Icon size={16}/>{name}<span aria-hidden="true">{theme===key?'✓':''}</span>
+    </button>)}
+  </div>}
+ </div>
 }

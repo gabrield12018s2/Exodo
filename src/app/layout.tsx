@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+import "./exodo-010.css";
 
 export const metadata: Metadata = {
   title: "Éxodo",
@@ -13,7 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{__html:"try{const t=localStorage.getItem('exodo.theme');if(t==='classic'||t==='night')document.documentElement.dataset.exTheme=t}catch{}"}}/></head>
       <body>{children}</body>
     </html>
   );

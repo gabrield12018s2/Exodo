@@ -9,7 +9,7 @@
   --border: #2a2d35;
   --text: #dedee3;
   --muted: #878b96;
-  --gold: #c9b38a;
+  --gold: #ffffff;
 }
 
 * {
@@ -91,7 +91,7 @@ button:focus-visible, input:focus-visible {
 
 .active-server {
   color: var(--gold);
-  border-color: #645740;
+  border-color: #658299;
   background: #2b2823;
 }
 
@@ -323,7 +323,7 @@ button:focus-visible, input:focus-visible {
 
 .dm-avatar {
   color: var(--gold);
-  background: #383126;
+  background: #365269;
 }
 
 .online-dot {
@@ -359,7 +359,7 @@ button:focus-visible, input:focus-visible {
 
 .dm-tag {
   color: var(--gold);
-  background: #393126;
+  background: #365269;
   font-size: 9px;
   border-radius: 3px;
   padding: 3px 5px;
@@ -468,9 +468,9 @@ button:focus-visible, input:focus-visible {
   align-items: center;
   gap: 10px;
   color: var(--gold);
-  background: #29261f;
+  background: #1b354b;
   padding: 12px 16px;
-  border: 1px solid #453c2e;
+  border: 1px solid #365269;
   border-radius: 7px;
 }
 
@@ -521,7 +521,7 @@ button:focus-visible, input:focus-visible {
 }
 
 .item-footer button {
-  border: 1px solid #514734;
+  border: 1px solid #365269;
   background: #2b2822;
   color: var(--gold);
   border-radius: 5px;
@@ -831,7 +831,7 @@ button:focus-visible, input:focus-visible {
 
 .community-card:hover {
   background: var(--surface);
-  border-color: #655840;
+  border-color: #658299;
 }
 
 .community-card-icon {
@@ -840,7 +840,7 @@ button:focus-visible, input:focus-visible {
   display: grid;
   place-items: center;
   border-radius: 13px;
-  background: #353029;
+  background: #365269;
   color: var(--gold);
   font-size: 27px;
   margin-bottom: 20px;
@@ -927,7 +927,7 @@ button:focus-visible, input:focus-visible {
 
 .join-community-button:hover {
   background: var(--surface);
-  border-color: #655840;
+  border-color: #658299;
 }
 
 .join-community-button div {
@@ -1095,7 +1095,7 @@ button:focus-visible, input:focus-visible {
 }
 
 .exodo-primary-button:hover:not(:disabled) {
-  background: #dfcba6;
+  background: #ffffff;
 }
 
 .exodo-secondary-button {
@@ -1122,14 +1122,14 @@ button:focus-visible, input:focus-visible {
   width: 100%;
   padding: 10px;
   color: var(--gold);
-  background: #2c2821;
-  border: 1px solid #463e30;
+  background: #1b354b;
+  border: 1px solid #365269;
   border-radius: 6px;
   font-size: 12px;
 }
 
 .invite-button:hover {
-  background: #393226;
+  background: #365269;
 }
 
 .category-toggle {
@@ -1205,7 +1205,7 @@ button:focus-visible, input:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: #353029;
+  background: #365269;
   color: var(--gold);
   border: 0;
   border-radius: 5px;
@@ -1214,7 +1214,7 @@ button:focus-visible, input:focus-visible {
 }
 
 .invite-copy-button:hover {
-  background: #453d30;
+  background: #365269;
 }
 
 .invite-help {
@@ -1382,13 +1382,13 @@ button:focus-visible, input:focus-visible {
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  background: #353029;
+  background: #365269;
   color: var(--gold);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   overflow: hidden;
-  border: 2px solid #514734;
+  border: 2px solid #365269;
 }
 
 .profile-modal-identity {

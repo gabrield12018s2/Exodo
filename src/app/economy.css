@@ -4,7 +4,7 @@
 .eco-tabs,.eco-actions {display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
 .eco-tabs button {padding:10px 14px;border-bottom:2px solid transparent;color:var(--muted);}
 .eco-tabs .eco-active {border-color:var(--gold);color:var(--gold);}
-.eco-balance {display:flex;flex-direction:column;gap:12px;background:#29261f;border:1px solid #514734;border-radius:10px;padding:24px;margin-bottom:20px;overflow-wrap:anywhere;}
+.eco-balance {display:flex;flex-direction:column;gap:12px;background:#1b354b;border:1px solid #365269;border-radius:10px;padding:24px;margin-bottom:20px;overflow-wrap:anywhere;}
 .eco-balance span,.eco-balance small,.eco-muted {color:var(--muted);font-size:12px;}
 .eco-balance strong {color:var(--gold);font-size:clamp(20px,3vw,34px);font-weight:600;}
 .eco-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;}

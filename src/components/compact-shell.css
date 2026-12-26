@@ -1,0 +1,7 @@
+.xcShell .main>.xcScreenTitle{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.xcShell>.communities{margin-bottom:54px;min-height:0}
+.xcShell .communities>.xcMenu{flex:none;color:#ffffff}
+body:has(.xcShell) button.logout-button{position:fixed;inset:auto auto 9px 18px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;gap:0;padding:0;font-size:0;color:#ddd;background:#141416;border-radius:9px}
+body:has(.xcShell) button.logout-button:hover{color:#ffffff;border-color:#ffffff}
+body:has(.xcShell) button.logout-button svg{width:17px;height:17px}
+@media(max-width:850px){body:has(.xcShell) button.logout-button{left:9px}}

@@ -1,0 +1,22 @@
+.buyer{position:relative;width:min(236px,75vw);max-width:100%;text-align:left}
+.buyer.buyer-inline{width:100%;margin-top:6px}
+.buyer button.buyer-trigger,.buyer .buyer-options button{
+ display:flex;align-items:center;gap:11px;box-sizing:border-box;width:100%;padding:7px 12px 7px 8px;
+ border:1px solid #ffffff47;border-radius:11px;color:white;background:#122637ed;cursor:pointer;
+ text-align:left;font:inherit;box-shadow:0 3px 12px #091a2921}
+.buyer .buyer-face{display:grid;place-items:center;flex:none;width:38px;height:38px;overflow:hidden;
+ border-radius:50%;background:#dceffa;color:#132737;font:bold 19px Georgia;box-shadow:0 0 0 1px #ffffff99}
+.buyer .buyer-face img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:50% 30%}
+.buyer .buyer-info{flex:1;min-width:0;display:grid;gap:3px}
+.buyer .buyer-info strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:white;font:600 15px/18px Georgia,serif}
+.buyer .buyer-funds{display:flex;align-items:center;gap:5px;color:#d4edff;font:600 12px/15px system-ui;font-variant-numeric:tabular-nums}
+.buyer button[aria-expanded=true]>svg{transform:rotate(180deg)}
+.buyer .buyer-options{position:absolute;right:0;top:calc(100% + 6px);z-index:100;
+ width:100%;box-sizing:border-box;padding:6px;max-height:min(46vh,340px);overflow:auto;
+ background:#0b1925;border:1px solid #ffffff45;border-radius:12px;box-shadow:0 12px 32px #06131f55}
+.buyer-inline .buyer-options{position:static;margin-top:4px}
+.buyer .buyer-options>div{font:600 10px system-ui;text-transform:uppercase;letter-spacing:.1em;color:#cadbe7;padding:6px 8px 9px}
+.buyer .buyer-options button{background:transparent;border-color:transparent;box-shadow:none}
+.buyer .buyer-options button[aria-pressed=true]{background:#c9e8ff20;border-color:#d6efff55}
+.buyer button.buyer-trigger:hover,.buyer .buyer-options button:hover{background:#284458}
+.buyer button:focus-visible{outline:2px solid white;outline-offset:-2px}

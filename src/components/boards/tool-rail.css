@@ -1,0 +1,164 @@
+@layer exodoWinter {
+ .xb-tool-name {display:none!important}
+ .xb-full>main>nav.xb-tools {
+  position:absolute!important;z-index:12;box-sizing:border-box;
+  display:flex!important;flex-direction:column!important;align-items:center;overflow:visible!important;
+  --rail:50px;--row:44px;--gem:36px;--labels:82px;
+  inset:0 auto 0 0!important;height:auto!important;width:var(--rail)!important;
+  padding:5px 0!important;gap:4px!important;pointer-events:auto!important;
+  background:rgb(0 0 0 / 74%)!important;border-right:1px solid #ffffff47!important;
+  border-radius:0!important;box-shadow:none!important;isolation:isolate;
+ }
+ .xb-tools[data-labels=on]::before {
+  content:"";position:absolute;inset:0 auto 0 100%;width:var(--labels);
+  background:rgb(0 0 0 / 80%);border-inline:1px solid #ffffff30;
+  pointer-events:none;z-index:-1;
+ }
+ .xb-tools .xb-resistance-icons:empty {display:none!important}
+ .xb-tools>button>svg {position:static!important;transform:none!important;align-self:center!important}
+ .xb-defense-summary {display:grid;gap:10px;font-size:13px}
+ .xb-defense-summary section {padding:9px 12px;background:#ececec0d;border-radius:6px}
+ .xb-defense-summary section>div {color:#dfdfdf;margin-top:4px}
+ .xb-tools .xb-layer-spacer {display:none!important}
+ .xb-tools .xb-tools-head,.xb-tools .xb-ruler-options,.xb-tools .xb-hud {
+  width:calc(var(--rail) - 12px)!important;flex-shrink:0;gap:2px!important;
+ }
+ .xb-tools-head>button {
+  width:100%!important;display:flex!important;align-items:center;justify-content:center;
+  height:28px!important;min-height:0!important;gap:8px;padding:0!important;
+  background:transparent!important;border:0!important;color:#f2f2f2!important;
+  font:700 11px var(--ex-display)!important;letter-spacing:.035em;cursor:pointer;
+ }
+ .xb-tools-head>button>svg {background:#dadada1a;border:1px solid #e6e6e640;border-radius:6px;padding:2px;box-sizing:content-box}
+ .xb-tools-head>button:hover>svg {background:#7a7a7a}
+ .xb-tools .xb-tool-divider,.xb-tools .xb-tools-head:after {
+  display:block;content:"";height:1px!important;width:100%!important;margin:2px 0!important;
+  background:linear-gradient(90deg,transparent,#c4c4c45c,transparent)!important;
+ }
+ .xb-tools>button,.xb-tools :is(.xb-hud,.xb-ruler-options)>button {
+  display:flex!important;flex-flow:row nowrap!important;justify-content:flex-start!important;align-items:center!important;
+  width:calc(var(--rail) - 12px)!important;height:var(--row)!important;min-height:var(--row)!important;
+  padding:0!important;gap:0!important;filter:none!important;transform:none!important;overflow:visible!important;
+  background:transparent!important;box-shadow:none!important;border:0!important;border-radius:8px!important;
+  transition:background-color .15s ease;
+ }
+ .xb-tools>button,.xb-tools :is(.xb-hud,.xb-ruler-options)>button {
+  position:relative!important;cursor:pointer;justify-content:center!important;
+ }
+ .xb-tools .xb-hex-face {
+  display:grid!important;place-items:center!important;flex:none!important;
+  width:var(--gem)!important;height:var(--gem)!important;
+  background:var(--face)!important;color:var(--glyph)!important;
+  clip-path:polygon(50% 1%,94% 25%,94% 75%,50% 99%,6% 75%,6% 25%);
+  pointer-events:none;filter:none!important;box-shadow:none!important;
+  transition:background-color .14s ease,color .14s ease;
+ }
+ .xb-tools {--face:#d9efff2b;--glyph:#d2edff;--over:#c7eaff49;--chosen:#c6e8fff0;--mark:#102331}
+ html[data-ex-theme=night] .xb-tools {--face:#a577d634;--glyph:#dec1ff;--over:#ad78e860;--chosen:#bb8cebf0;--mark:#1b0928}
+ html[data-ex-theme=classic] .xb-tools {--face:#d8ae5e30;--glyph:#f3d69d;--over:#e5b75c59;--chosen:#e2be78ed;--mark:#190f04}
+ .xb-tools button:is(:hover,:focus-visible)>.xb-hex-face {background:var(--over)!important}
+ .xb-tools button:is(.active,[aria-pressed=true])>.xb-hex-face {background:var(--chosen)!important;color:var(--mark)!important}
+ .xb-tools .xb-hex-face>svg {
+  width:58%!important;height:58%!important;stroke:currentColor!important;color:inherit!important;
+  fill:none!important;margin:0!important;stroke-width:1.65!important;
+  stroke-linecap:round;stroke-linejoin:round;
+ }
+ .xb-tools[data-labels=on] button[title="Competencias"]>.xb-tool-name {font-size:8.5px!important}
+ .xb-tools[data-labels=on] .xb-tool-name {
+  position:absolute!important;left:calc(50% + 27px)!important;top:50%!important;
+  transform:translateY(-50%)!important;box-sizing:border-box!important;
+  display:flex!important;justify-content:flex-start!important;align-items:center!important;
+  width:calc(var(--labels) - 4px)!important;height:var(--row)!important;
+  font:700 9.5px/1.4 var(--ex-display,Georgia,serif)!important;text-transform:none!important;text-shadow:0 1px 2px #0009;white-space:normal!important;
+  color:#f6f6f6!important;letter-spacing:0!important;text-align:left!important;
+  padding:0 1px!important;border:0!important;border-radius:5px!important;
+  background:transparent!important;pointer-events:auto!important;cursor:pointer;
+ }
+ .xb-tools>button,.xb-tools :is(.xb-hud,.xb-ruler-options)>button {
+  outline:none!important;box-shadow:none!important;background:transparent!important;
+ }
+ .xb-tools>button.active::after,.xb-tools :is(.xb-hud,.xb-ruler-options)>button.active::after,
+ .xb-tools .xb-portrait-wrap:has(.active)::after {
+  content:"";position:absolute;left:-5px;top:50%;transform:translateY(-50%);
+  height:56%;width:2px;background:var(--chosen);border-radius:4px;pointer-events:none;
+ }
+ .xb-tools[data-labels=on] .xb-tool-name {color:var(--glyph)!important}
+ .xb-tools[data-labels=on] button:is(.active,:hover,:focus-visible)>.xb-tool-name,
+ .xb-tools[data-labels=on] .xb-open-sheet:is(:hover,:focus-visible),
+ .xb-tools[data-labels=on] .xb-token-portrait.active+.xb-open-sheet {color:white!important;text-shadow:none!important}
+ .xb-tools>button:focus-visible,.xb-tools :is(.xb-hud,.xb-ruler-options)>button:focus-visible {
+  outline:1px dashed white!important;outline-offset:1px!important;
+ }
+ .xb-tools .xb-hud>button[title="Resistencias"] {margin-top:3px!important}
+ .xb-tools .xb-hud>button[title="Notas"] {margin-top:0!important}
+ .xb-tools .xb-portrait-wrap {justify-self:start;margin:1px 0!important;overflow:visible!important;border-radius:8px}
+ .xb-tools .xb-portrait-wrap>.xb-token-portrait {flex:0 0 38px!important;width:38px!important;height:38px!important;margin:0!important}
+ .xb-tools .xb-vital-bars,.xb-tools .xb-resistance-icons {justify-self:start!important;margin-inline:0!important}
+ .xb-tools[data-labels=on] .xb-hud-popup:not([style*="left:"]) {left:calc(56px + var(--labels))!important;max-width:calc(100vw - 66px - var(--labels))!important;box-sizing:border-box}
+ .xb-tools[data-labels=on] .xb-ruler-flyout {left:calc(100% + var(--labels) + 12px)!important}
+ .xb-tools .xb-ruler-flyout {left:calc(100% + 12px)!important}
+ @media(max-height:740px) {
+  .xb-full>main>nav.xb-tools {--row:34px;--gem:31px;gap:1px!important}
+ }
+}
+
+
+/* Dimensiones del retrato y sus controles, independientes de las fichas del mapa. */
+@layer exodoWinter {
+ .xb-tools .xb-hud {
+  display:grid!important;grid-template-columns:38px;grid-auto-rows:max-content;
+  justify-items:center;align-items:center;position:relative;
+  background:none!important;box-shadow:none!important;border:0!important;padding:0!important;
+ }
+ .xb-tools .xb-hud>.xb-portrait-wrap {
+  position:relative!important;display:block!important;box-sizing:border-box;
+  width:38px!important;height:38px!important;min-height:38px!important;
+  overflow:visible!important;margin:2px 0 4px!important;
+ }
+ .xb-tools .xb-portrait-wrap>.xb-token-portrait {
+  display:block!important;min-height:0!important;padding:0!important;box-sizing:border-box;
+  border-radius:50%!important;overflow:hidden!important;border:1px solid #ffffff70!important;
+ }
+ .xb-tools .xb-portrait-wrap>.xb-token-portrait img {display:block;width:100%;height:100%;object-fit:cover}
+ .xb-tools .xb-portrait-wrap>.xb-ac-badge {
+  position:absolute!important;inset:auto auto -3px -2px!important;
+  display:grid!important;place-items:center!important;z-index:8!important;
+  width:19px!important;height:20px!important;min-height:0!important;min-width:0!important;
+  background:transparent!important;overflow:visible!important;padding:0!important;
+  pointer-events:auto!important;border:0!important;
+ }
+ .xb-tools .xb-ac-badge>svg {
+  grid-area:1/1;width:19px!important;height:20px!important;
+  fill:#030303!important;stroke:#fff!important;stroke-width:1.6!important
+ }
+ .xb-tools .xb-ac-badge>b {
+  grid-area:1/1;color:white!important;font:700 9px/1 Arial,sans-serif!important;
+  margin:0!important;transform:none!important;z-index:1
+ }
+ .xb-tools .xb-hud>.xb-vital-bars {
+  display:grid!important;width:40px!important;grid-template-columns:40px!important;
+  grid-auto-rows:14px;gap:3px!important;justify-self:center!important;
+  margin:0 0 2px!important;pointer-events:auto!important;visibility:visible!important
+ }
+ .xb-tools .xb-vital-bars>.xb-vital-edit {
+  display:block!important;position:relative!important;box-sizing:border-box;
+  width:40px!important;height:14px!important;min-height:14px!important;
+  margin:0!important;padding:0!important;border:1px solid #ffffff42!important;
+  border-radius:4px!important;background:#080808!important;overflow:hidden!important
+ }
+ .xb-tools .xb-vital-bars>.xb-vital-edit>i {
+  display:block!important;position:absolute!important;inset:0 auto 0 0;height:100%;background:#19723e!important
+ }
+ .xb-tools .xb-vital-bars>.xb-temp-track>i {background:#88462b!important}
+ .xb-tools .xb-vital-bars>.xb-vital-edit>b {
+  display:grid!important;place-items:center;position:absolute!important;inset:0!important;
+  font:700 9px/1 Arial,sans-serif!important;white-space:nowrap;color:white!important;text-shadow:0 1px 2px #000
+ }
+ .xb-tools .xb-vital-edit>.xb-vital-inline-input {
+  position:absolute!important;inset:0!important;box-sizing:border-box;
+  width:100%!important;height:100%!important;min-height:0!important;min-width:0!important;
+  background:#000!important;color:#fff!important;padding:0!important;z-index:12;
+  transform:none!important;font:700 10px/1 Arial,sans-serif!important;text-align:center
+ }
+ .xb-tools .xb-ac-badge>.xb-vital-inline-input {width:40px!important;height:20px!important}
+}

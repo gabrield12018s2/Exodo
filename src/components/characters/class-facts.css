@@ -1,0 +1,29 @@
+@layer exodoWinter {
+ .cr-builder .xcCard .xcFactDots {
+  display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 14px!important;
+  list-style:none!important;padding:0!important;margin:4px 0!important;
+  background:none!important;border:none!important;box-shadow:none!important;
+  color:var(--n-text,#f3f6f8)!important;font:500 11px/1.35 system-ui,sans-serif!important;
+ }
+ .cr-builder .xcFactDots li {
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;
+  margin:0;padding:0
+ }
+ .cr-builder .xcFactDots li::before {
+  content:"";width:3px;height:3px;flex:none;background:currentColor;border-radius:50%;margin-right:2px
+ }
+ .cr-builder .xcFactDots :is(button,button span,button strong) {
+  display:inline!important;width:auto!important;height:auto!important;min-height:0!important;
+  padding:2px 0!important;border:none!important;box-shadow:none!important;
+  background:none!important;color:inherit!important;font:inherit!important;
+  text-align:left!important;cursor:pointer;white-space:normal!important
+ }
+ .cr-builder .xcFactDots button:is(:hover,:focus-visible) {
+  text-decoration:underline!important;text-underline-offset:3px
+ }
+ .cr-builder .xcFactDots :is(select,input) {
+  width:auto!important;min-height:24px!important;height:24px!important;
+  padding:1px 5px!important;font:inherit!important
+ }
+ .cr-builder .xcFactDots input {width:54px!important}
+}

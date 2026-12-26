@@ -122,7 +122,7 @@ export default function AuthGate({
         </div>
 
         <span className="login-version">
-          Éxodo · Versión 0.2
+          Éxodo · Versión 0.10.38
         </span>
       </div>
     );

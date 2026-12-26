@@ -1,4 +1,5 @@
 'use client';
+import {startWait} from './RollWait';
 import {createPortal} from 'react-dom';
 import CustomCounterPanel from '../characters/CustomCounterPanel';
 import SpellSlotPanel,{spellSlotRows} from '../characters/SpellSlotPanel';
@@ -10,6 +11,7 @@ import {createClient} from '@/lib/supabase/client';
 import {usePjResistance,ResistanceList,resistanceTypes,resistanceKey} from "./PjResistance";
 import PlaySheet from '../characters/PlaySheet';
 import CharacterNotes from '../characters/CharacterNotes';
+import {skilledSkills} from '@/lib/repeatFeats';
 import {hasSavingProficiency} from '@/lib/savingProficiency';
 import {abilities, classes, backgrounds, skillStats, stats, mod, type Origin, type Level} from '@/lib/dnd2024';
 import type {RollEntry} from './RollChat';
@@ -143,7 +145,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   }, [character?.character_id, db,sheetRevision]);
 
   const creatureSnapshot=character?creatureRows?.[character.id]?.info:undefined;
-  const creature=useMemo(()=>{if(!character||character.character_id)return null;try{const raw=(creatureSnapshot??JSON.parse(localStorage.getItem(creatureKey(character.id))||'null')) as {scores?:number[];modifiers?:number[];saves?:number[];speed:number;type:string;cr:string;notes:string}|null;if(!raw||!Array.isArray(raw.scores))return null;const scores=Array.from({length:6},(_,i)=>raw.scores?.[i]??10);const modifiers=scores.map((n,i)=>raw.modifiers?.[i]??mod(n));return {...raw,scores,modifiers,saves:scores.map((n,i)=>raw.saves?.[i]??modifiers[i])}}catch{return null}},[character?.id,character?.character_id,creatureSnapshot]);
+  const creature=useMemo(()=>{if(!character||character.character_id)return null;try{const raw=(creatureSnapshot??JSON.parse(localStorage.getItem(creatureKey(character.id))||'null')) as {scores?:number[];modifiers?:number[];saves?:number[];resistances?:string[];immunities?:string[];vulnerabilities?:string[];speed:number;type:string;cr:string;notes:string}|null;if(!raw||!Array.isArray(raw.scores))return null;const scores=Array.from({length:6},(_,i)=>raw.scores?.[i]??10);const modifiers=scores.map((n,i)=>raw.modifiers?.[i]??mod(n));return {...raw,scores,modifiers,saves:scores.map((n,i)=>raw.saves?.[i]??modifiers[i])}}catch{return null}},[character?.id,character?.character_id,creatureSnapshot]);
   function abilityBonus(key?:string){if(key&&creature)return (creature.modifiers[Number(key)]??0);if(!data||!key)return 0;const i=Number(key);return mod(data.overrides[`score${i}`]??stats(data.origin,data.levels).scores[i]);}
   function attackFormula(q:QuickRoll){return q.attackAbility?appendModifier(q.attack,abilityBonus(q.attackAbility),abilityTags[Number(q.attackAbility)]):q.attack;}
   const currentProf=data?(data.overrides.prof??stats(data.origin,data.levels).prof):0;
@@ -151,7 +153,7 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
   function attackTotal(q:QuickRoll){return (parseAttack(attackWithProficiency(q,currentProf))||0)+abilityBonus(q.attackAbility)}
   function damageFormula(q:QuickRoll){let v=q.damage;if(q.damageType&&v&&!v.includes('('))v=v.replace(/(\d+d\d+)/i,`$1(${q.damageType.toLowerCase()})`);if(q.damageAbility&&v)v=appendModifier(v,abilityBonus(q.damageAbility));return v;}
   function editQuick(q:QuickRoll){D({...q,attack:attackFormula(q),damage:damageFormula(q),attackAbility:undefined,damageAbility:undefined,damageType:undefined});QE('')}
-  const rows = useMemo<{name:string;bonus:number;damage?:string;description?:string}[]>(() => {
+  const rows = useMemo<{name:string;bonus:number;rank?:number;stat?:string;damage?:string;description?:string}[]>(() => {
     if(creature&&menu==='Salvaciones')return abilityLabels.map((name,i)=>({name,bonus:creature.saves[i]}));
     if(creature&&menu==='Competencias')return [{name:'Iniciativa',bonus:creature.modifiers[1]},...abilityLabels.map((name,i)=>({name,bonus:creature.modifiers[i]})),...Object.entries(skillStats).map(([name,i])=>({name,bonus:creature.modifiers[i]}))];
     if (!data || !character) return [] as {name: string; bonus: number; damage?: string;description?:string}[];
@@ -162,28 +164,27 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     const prof = overrides.prof ?? base.prof;
 
     if (menu === 'Salvaciones') {
-      return abilities.map((name, index) => ({
-        name,
-        bonus:
-          overrides[`save${index}`] ??
-          (mod(scores[index]) + ((overrides[`saveprof:${index}`]===undefined?hasSavingProficiency(classes[levels[0].class_key]?.saves,levels,index):overrides[`saveprof:${index}`]===1) ? prof : 0)),
-      }));
+      return abilities.map((name,index)=>{
+        const flag=overrides[`saveprof:${index}`];
+        const trained=flag===undefined?hasSavingProficiency(classes[levels[0]?.class_key]?.saves,levels,index):flag===1;
+        return {name,rank:trained?1:0,bonus:overrides[`save${index}`]??(mod(scores[index])+(trained?prof:0))};
+      });
     }
 
-    if (menu === 'Competencias') {
-      return [{name:"Iniciativa",bonus:overrides.initiative??(mod(scores[1])+(origin.species==='Harengon'?prof:0))},...abilities.map((name,i)=>({name,bonus:mod(scores[i])})),...Object.entries(skillStats).map(([name, abilityIndex]) => ({
-        name,
-        bonus:
-          overrides[`skill:${name}`] ??
-          (mod(scores[abilityIndex]) +
-            skillProficiencyBonus(prof,skillProficiency(overrides,name,origin.skills.includes(name) || !!backgrounds[origin.background]?.skills.includes(name) || racialSkills(origin.species,origin.race_choices).includes(name),levels))),
-      }))];
+    if(menu==='Competencias'){
+      const extra=skilledSkills(origin,levels);
+      const skills=Object.entries(skillStats).map(([name,i])=>{
+        const rank=skillProficiency(overrides,name,extra.includes(name)||origin.skills.includes(name)||!!backgrounds[origin.background]?.skills.includes(name)||racialSkills(origin.species,origin.race_choices).includes(name),levels);
+        return {name,rank,stat:abilityLabels[i],bonus:overrides[`skill:${name}`]??(mod(scores[i])+skillProficiencyBonus(prof,rank))};
+      });
+      return [{name:'Iniciativa',bonus:overrides.initiative??(mod(scores[1])+(origin.species==='Harengon'?prof:0))},...abilities.map((name,i)=>({name,bonus:mod(scores[i])})),...skills];
     }
-
 
     return [];
   }, [character, data, menu, creature]);
 
+  const checks=rows.filter(r=>r.name!=='Iniciativa');
+  const passive=checks.find(r=>r.name==='Percepción');
   const resistance=usePjResistance(character&&!isCreature(character.id)?character.id:undefined);
   if (!character) return null;
 
@@ -193,15 +194,15 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
 
   async function rollDice(name: string, bonus: number, description?:string, attackExpression?:string, iconPath?:string,kindOverride?:string) {
     if (!character || !Number.isInteger(bonus)) return;
-    if(name==='Iniciativa'&&menu==='Competencias'){if(initiativeConfig){setRoll('Guarda primero la fórmula de iniciativa.');return;}const formula=initiativeFormula(bonus),parts=initiativeParts(formula);if(!parts){setRoll('Fórmula de iniciativa inválida.');return;}const groups=parts.groups.map(g=>({...g,dice:Array.from({length:g.count},()=>1+Math.floor(Math.random()*g.sides))}));const extra=groups.flatMap(g=>g.dice).reduce((a,b)=>a+b,0),modifier=parts.bonus+extra;const breakdown=groups.map(g=>`${g.count}d${g.sides}: [${g.dice.join(', ')}]`).join(' · ');if(sessionId||boardId){const {data,error}=await db.rpc('exodo_turn_roll',{bid:boardId||null,sid:sessionId||null,cid:character.id,bonus_arg:modifier,mode_arg:mode});if(error){setRoll(error.message);return;}window.dispatchEvent(new Event('exodo-turn-refresh'));window.dispatchEvent(new Event('exodo-chat-refresh'));const total=Number(data.total);const body=`${character.name} · Iniciativa: ${formula} · d20 elegido: ${total-modifier}${breakdown?' · '+breakdown:''} · Modificador: ${parts.bonus} · Total: ${total}`;setRoll(`Iniciativa: ${total}`);try{if(sessionId){const {data:auth}=await db.auth.getUser();if(!auth.user)throw Error('Sesión no disponible');const {error}=await db.from('exodo_board_chat_messages').insert({session_id:sessionId,author_id:auth.user.id,body});if(error)throw error;window.dispatchEvent(new Event('exodo-chat-refresh'));}else{const {error}=await db.rpc('exodo_board_chat_offline',{bid:boardId,item:crypto.randomUUID(),content:body});if(error)throw error;}}catch{setRoll(body+' · No se pudo publicar el desglose.');}finally{window.dispatchEvent(new Event('exodo-chat-refresh'));}return;}const a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20),chosen=mode==='adv'?Math.max(a,b):mode==='dis'?Math.min(a,b):a,total=chosen+modifier;onRoll({id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:`Iniciativa\n${character.name} · Iniciativa: ${formula} · d20 elegido: ${chosen}${breakdown?' · '+breakdown:''} · Modificador: ${parts.bonus} · Total: ${total}`,mode,dice:mode==='normal'?[a]:[a,b],bonus:modifier,total,created_at:new Date().toISOString()});setRoll(`Iniciativa: ${total} · ${breakdown}`);return;}
+    if(name==='Iniciativa'&&menu==='Competencias'){if(initiativeConfig){setRoll('Guarda primero la fórmula de iniciativa.');return;}const formula=initiativeFormula(bonus),parts=initiativeParts(formula);if(!parts){setRoll('Fórmula de iniciativa inválida.');return;}const groups=parts.groups.map(g=>({...g,dice:Array.from({length:g.count},()=>1+Math.floor(Math.random()*g.sides))}));const extra=groups.flatMap(g=>g.dice).reduce((a,b)=>a+b,0),modifier=parts.bonus+extra;const breakdown=groups.map(g=>`${g.count}d${g.sides}: [${g.dice.join(', ')}]`).join(' · ');if(sessionId||boardId){const finish=startWait(sessionId||boardId,character.name+' · Iniciativa');try{const {data,error}=await db.rpc('exodo_turn_roll',{bid:boardId||null,sid:sessionId||null,cid:character.id,bonus_arg:modifier,mode_arg:mode});if(error){setRoll(error.message);return;}window.dispatchEvent(new Event('exodo-turn-refresh'));window.dispatchEvent(new Event('exodo-chat-refresh'));const total=Number(data.total);const body=`${character.name} · Iniciativa: ${formula} · d20 elegido: ${total-modifier}${breakdown?' · '+breakdown:''} · Modificador: ${parts.bonus} · Total: ${total}`;setRoll(`Iniciativa: ${total}`);try{if(sessionId){const {data:auth}=await db.auth.getUser();if(!auth.user)throw Error('Sesión no disponible');const {error}=await db.from('exodo_board_chat_messages').insert({session_id:sessionId,author_id:auth.user.id,body});if(error)throw error;window.dispatchEvent(new Event('exodo-chat-refresh'));}else{const {error}=await db.rpc('exodo_board_chat_offline',{bid:boardId,item:crypto.randomUUID(),content:body});if(error)throw error;}}catch{setRoll(body+' · No se pudo publicar el desglose.');}finally{window.dispatchEvent(new Event('exodo-chat-refresh'));}return;}finally{finish()}}const a=1+Math.floor(Math.random()*20),b=1+Math.floor(Math.random()*20),chosen=mode==='adv'?Math.max(a,b):mode==='dis'?Math.min(a,b):a,total=chosen+modifier;onRoll({id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:`Iniciativa\n${character.name} · Iniciativa: ${formula} · d20 elegido: ${chosen}${breakdown?' · '+breakdown:''} · Modificador: ${parts.bonus} · Total: ${total}`,mode,dice:mode==='normal'?[a]:[a,b],bonus:modifier,total,created_at:new Date().toISOString()});setRoll(`Iniciativa: ${total} · ${breakdown}`);return;}
 
     const kind=kindOverride||(menu==='Tiradas'?'Ataque':menu==='Salvaciones'?'Salvación':'Prueba de habilidad');
     const expression=attackExpression?.trim();
     const label=[`${kind}: ${name}`,expression?`Fórmula de ataque: ${expression}`:undefined,iconPath?`Icono de tirada: ${iconPath}`:undefined,description].filter(Boolean).join("\n");
     if (sessionId) {
-      const {data,error}=await db.rpc('exodo_submit_roll',{s:sessionId,r:character.id,label,modifier:bonus,roll_mode:mode});
+      const finish=startWait(sessionId,character.name+' · '+label);try{      const {data,error}=await db.rpc('exodo_submit_roll',{s:sessionId,r:character.id,label,modifier:bonus,roll_mode:mode});
       if(error){setRoll(error.message);return;}
-      if(data?.id&&Array.isArray(data.dice)){onRoll(data as RollEntry);if(kind==='Ataque'){const natural=Number(data.total)-bonus;setCritical(natural===20);}}window.dispatchEvent(new Event("exodo-attack-refresh"));setRoll(`${name}: ${data.total}`);return;
+      if(data?.id&&Array.isArray(data.dice)){onRoll(data as RollEntry);if(kind==='Ataque'){const natural=Number(data.total)-bonus;setCritical(natural===20);}}window.dispatchEvent(new Event("exodo-attack-refresh"));setRoll(`${name}: ${data.total}`);return;}finally{finish()}
     }
     const a=1+Math.floor(Math.random()*20), b=1+Math.floor(Math.random()*20);
     const value=mode==='adv'?Math.max(a,b):mode==='dis'?Math.min(a,b):a;
@@ -209,12 +210,12 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
     if(kind==='Ataque')setCritical(value===20);onRoll(entry);setRoll(`${name}: ${entry.total}`);
   }
 
-  async function rollDamage(name:string,formula:string,description?:string,damageType?:string,iconPath?:string){if(!character)return;const f=parseDamage(formula);if(!f){setRoll('Fórmula no válida: '+formula);return}if(critical&&f.groups.reduce((n,g)=>n+g.count,0)>25){setRoll('El crítico excede el límite de 50 dados.');return}const damageGroups=f.groups.map(g=>({...g,count:g.count*(critical?2:1),dice:Array.from({length:g.count*(critical?2:1)},()=>1+Math.floor(Math.random()*g.sides))}));if(critical)formula=criticalFormula(formula);const dice=damageGroups.flatMap(g=>g.dice);const total=dice.reduce((a,b)=>a+b,0)+f.bonus;const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:[`Daño: ${name}`,iconPath?`Icono de tirada: ${iconPath}`:undefined,critical?'Daño crítico':undefined,description].filter(Boolean).join('\n'),mode:'damage',dice,bonus:f.bonus,total,created_at:new Date().toISOString(),formula,damageType,damageGroups};if(sessionId){const {data,error}=await db.rpc("exodo_damage_roll_publish",{s:sessionId,entry});if(error){setRoll(error.message);return;}onRoll(data?.id?data as RollEntry:entry);window.dispatchEvent(new Event("exodo-damage-refresh"));}else onRoll(entry);setRoll(`${name}: ${total}`)}
+  async function rollDamage(name:string,formula:string,description?:string,damageType?:string,iconPath?:string){if(!character)return;const f=parseDamage(formula);if(!f){setRoll('Fórmula no válida: '+formula);return}if(critical&&f.groups.reduce((n,g)=>n+g.count,0)>25){setRoll('El crítico excede el límite de 50 dados.');return}const damageGroups=f.groups.map(g=>({...g,count:g.count*(critical?2:1),dice:Array.from({length:g.count*(critical?2:1)},()=>1+Math.floor(Math.random()*g.sides))}));if(critical)formula=criticalFormula(formula);const dice=damageGroups.flatMap(g=>g.dice);const total=dice.reduce((a,b)=>a+b,0)+f.bonus;const entry:RollEntry={id:crypto.randomUUID(),actor:'Local',character:character.name,board_character_id:character.id,label:[`Daño: ${name}`,iconPath?`Icono de tirada: ${iconPath}`:undefined,critical?'Daño crítico':undefined,description].filter(Boolean).join('\n'),mode:'damage',dice,bonus:f.bonus,total,created_at:new Date().toISOString(),formula,damageType,damageGroups};if(sessionId){const finish=startWait(sessionId,character.name+' · Daño: '+name);try{const {data,error}=await db.rpc("exodo_damage_roll_publish",{s:sessionId,entry});if(error){setRoll(error.message);return;}onRoll(data?.id?data as RollEntry:entry);window.dispatchEvent(new Event("exodo-damage-refresh"));}finally{finish()}}else onRoll(entry);setRoll(`${name}: ${total}`)}
   return (
     <div className="xb-hud">
       {activeCreatureId===character.id&&creature&&<div className="xb-creature-saves"><div className="xb-creature-saves-head"><strong>{character.name} · Salvaciones</strong><select aria-label="Modo de salvación" value={mode} onChange={e=>setMode(e.target.value)}><option value="normal">Normal</option><option value="adv">Ventaja</option><option value="dis">Desventaja</option></select></div><div className="xb-creature-saves-grid">{abilityLabels.map((a,i)=><button key={a} onClick={()=>void rollDice(a,creature.saves[i],undefined,undefined,undefined,'Salvación')}><small>{a}</small><strong>{signed(creature.saves[i])}</strong></button>)}</div></div>}
       <button title="Elegir personaje" className={menu === 'Elegir' ? 'active' : ''} onClick={() => setMenu(menu === 'Elegir' ? '' : 'Elegir')}>
-        <Users size={20} />
+        <span className="xb-hex-face" aria-hidden="true"><Users size={20} /></span><span className="xb-tool-name">Personajes</span>
       </button>
 
       <div className="xb-portrait-wrap"><button
@@ -227,11 +228,11 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
         {portrait ? <img src={portrait} alt={character.name} /> : <UserCircle />}
       </button>
 
-      <ArmorBadge value={vitals[character.id]} character={character}/></div>
+      <button type="button" className="xb-tool-name xb-open-sheet" onClick={() => setMenu(menu === 'Hoja' ? '' : 'Hoja')}>Hoja de personaje</button><ArmorBadge value={vitals[character.id]} character={character}/></div>
       <VitalBars value={vitals[character.id]} character={character}/><div className="xb-resistance-icons">{resistanceTypes.filter(t=>resistance.types.includes(resistanceKey(t))).map(t=><DamageIcon key={t} type={t}/>)}</div>
-      {[{name: 'Tiradas', Icon: Swords}, {name: 'Salvaciones', Icon: WingIcon}, {name: 'Competencias', Icon: ListChecks},...(!creature&&data&&data.characterId===character.character_id&&spellSlotRows(data.levels).some(r=>r.max>0)?[{name:'Espacios de conjuro',Icon:Sparkles}]:[]),...(character.character_id&&!creature?[{name:'Contadores',Icon:Hash}]:[]),...(!creature?[{name:'Resistencias',Icon:Shield}]:[]),...((character.character_id||creature)?[{name:'Notas',Icon:NotebookPen}]:[])].map(({name, Icon}) => (
-        <button key={name} title={name} style={name==='Resistencias'?{marginTop:30,borderTopColor:'#85775c'}:name==='Notas'?{marginTop:4}:undefined} className={menu === name ? 'active' : ''} onClick={() => {setMenu(menu === name ? '' : name); setRoll('');}}>
-          <Icon />
+      {[{name: 'Tiradas', Icon: Swords}, {name: 'Salvaciones', Icon: WingIcon}, {name: 'Competencias', Icon: ListChecks},...(!creature&&data&&data.characterId===character.character_id&&spellSlotRows(data.levels).some(r=>r.max>0)?[{name:'Espacios de conjuro',Icon:Sparkles}]:[]),...(character.character_id&&!creature?[{name:'Contadores',Icon:Hash}]:[]),{name:'Resistencias',Icon:Shield},...((character.character_id||creature)?[{name:'Notas',Icon:NotebookPen}]:[])].map(({name, Icon}) => (
+        <button key={name} title={name}  className={menu === name ? 'active' : ''} onClick={() => {setMenu(menu === name ? '' : name); setRoll('');}}>
+          <span className="xb-hex-face" aria-hidden="true"><Icon /></span><span className="xb-tool-name">{name}</span>
         </button>
       ))}
 
@@ -240,11 +241,17 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
           {menu==='Hoja'&&['left','right'].map(side=><div key={side} className={`xb-sheet-resize ${side}`} onPointerDown={e=>resizeSheet(e,side)}/>)}{menu==='Hoja'&&<div className="xb-sheet-bottom-anchor"><div className="xb-sheet-vertical bottom" onPointerDown={e=>resizeSheet(e,'bottom')}/></div>}
           <div onPointerDown={movePopup} style={{cursor:'grab',touchAction:'none'}} className={menu==='Hoja'?'xb-sheet-actions':'xb-pagehead'}>
             {menu==='Hoja'&&<div className="xb-sheet-vertical top" onPointerDown={e=>resizeSheet(e,'top')}/>}
-            {menu!=='Hoja'&&<strong>{menu} · {character.name}</strong>}
+            {menu!=='Hoja'&&<strong className="xb-sheet-title">{menu}<small>{character.name}</small></strong>}
             <div className="xb-head-actions">{menu==='Hoja'&&character.character_id&&!creature&&<button title="Abrir hoja completa en otra pestaña" onClick={()=>window.open('/?community='+encodeURIComponent(communityId||'')+'&personaje='+encodeURIComponent(character.character_id!), '_blank','noopener,noreferrer')}><ExternalLink size={16}/></button>}{menu==='Tiradas'&&(!character.character_id||shared.canEdit)&&<button title="Añadir tirada" onClick={()=>{D(emptyQuick());QE('')}}><Plus size={16}/></button>}<button onClick={() => setMenu('')}><X size={16} /></button></div>
           </div>
 
-          {menu==='Contadores'&&character.character_id?<CustomCounterPanel key={character.character_id} characterId={character.character_id}/>:menu==='Espacios de conjuro'?data&&data.characterId===character.character_id&&character.character_id?<SpellSlotPanel key={character.character_id} characterId={character.character_id} levels={data.levels}/>:<p>Cargando hoja…</p>:menu==='Notas'&&(character.character_id||creature)?<CharacterNotes key={character.character_id||character.id} characterId={character.character_id||character.id} creature={!character.character_id} heading={false}/>:menu==='Resistencias'?<ResistanceList state={resistance}/>:menu === 'Elegir' ? (
+          {menu==='Contadores'&&character.character_id?<CustomCounterPanel key={character.character_id} characterId={character.character_id}/>:menu==='Espacios de conjuro'?data&&data.characterId===character.character_id&&character.character_id?<SpellSlotPanel key={character.character_id} characterId={character.character_id} levels={data.levels}/>:<p>Cargando hoja…</p>:menu==='Notas'&&(character.character_id||creature)?<CharacterNotes key={character.character_id||character.id} characterId={character.character_id||character.id} creature={!character.character_id} heading={false}/>:menu==='Resistencias'?(creature?<div className="xb-defense-summary">
+ {(['resistances','immunities','vulnerabilities'] as const).map(key=>{
+   const values=creature[key];
+   return <section key={key}><strong>{{resistances:'Resistencias',immunities:'Inmunidades',vulnerabilities:'Vulnerabilidades'}[key]}</strong>
+   <div>{Array.isArray(values)&&values.length?values.join(' · '):'Ninguna'}</div></section>
+ })}
+ </div>:<ResistanceList state={resistance}/>):menu === 'Elegir' ? (
             <div className="xb-hud-list">
               {[...people,...companions].map((item,index) => {
                 const itemPortrait = item.token_url || item.image_url || (item.token_path?.startsWith('http') ? item.token_path : '') || '';
@@ -282,12 +289,27 @@ export default function BoardHud({characters,communityId,sessionId,boardId,onRol
                 <option value="adv">Ventaja</option>
                 <option value="dis">Desventaja</option>
               </select>
-              {menu==='Tiradas'&&<button type="button" role="switch" aria-checked={critical} onClick={()=>setCritical(v=>!v)} style={{display:"inline-flex",alignItems:"center",gap:6,flexShrink:0,border:0,background:"transparent",padding:"4px 2px",margin:0,whiteSpace:"nowrap"}}><span>Crítico</span><span aria-hidden="true" style={{display:"inline-flex",alignItems:"center",width:30,height:16,borderRadius:12,padding:2,boxSizing:"border-box",background:critical?"#a7854d":"#41434a",border:"1px solid "+(critical?"#d6b77b":"#666"),justifyContent:critical?"flex-end":"flex-start"}}><span style={{width:10,height:10,borderRadius:"50%",background:critical?"#fff2d4":"#c4c4c4"}}/></span></button>}</div>
+              {menu==='Tiradas'&&<button type="button" role="switch" aria-checked={critical} onClick={()=>setCritical(v=>!v)} style={{display:"inline-flex",alignItems:"center",gap:6,flexShrink:0,border:0,background:"transparent",padding:"4px 2px",margin:0,whiteSpace:"nowrap"}}><span>Crítico</span><span aria-hidden="true" style={{display:"inline-flex",alignItems:"center",width:30,height:16,borderRadius:12,padding:2,boxSizing:"border-box",background:critical?"#ffffff":"#41434a",border:"1px solid "+(critical?"#ffffff":"#666"),justifyContent:critical?"flex-end":"flex-start"}}><span style={{width:10,height:10,borderRadius:"50%",background:critical?"#15354a":"#c4c4c4"}}/></span></button>}</div>
               {menu==='Competencias'&&rows.filter(row=>row.name==='Iniciativa').map(row=><div key={row.name} className="xb-initiative-card"><div className="xb-initiative-head"><strong>Iniciativa</strong><button type="button" title="Configurar fórmula de iniciativa" aria-label="Configurar fórmula de iniciativa" onClick={()=>{SetInitiativeDraft(initiativeFormula(row.bonus));SetInitiativeError('');SetInitiativeConfig(true)}}><Settings size={14}/></button></div><button type="button" className="xb-initiative-roll" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span>{initiativeFormula(row.bonus)}</span><strong>Tirar</strong></button>{initiativeConfig&&createPortal(<div className="xb-initiative-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)SetInitiativeConfig(false)}}><form role="dialog" aria-modal="true" aria-label="Editar iniciativa" className="xb-initiative-dialog" onSubmit={e=>{e.preventDefault();saveInitiativeDice()}}><header><strong>Editar iniciativa</strong><button type="button" aria-label="Cerrar" onClick={()=>SetInitiativeConfig(false)}><X size={16}/></button></header><small>{character.name}</small><label>Fórmula completa<input autoFocus value={initiativeDraft} placeholder="1d20+3+1d8" onChange={e=>{SetInitiativeDraft(e.target.value);SetInitiativeError('')}}/></label><small>Ejemplo: 1d20+3+1d8. Conserva el d20 inicial.</small>{initiativeError&&<p role="alert">{initiativeError}</p>}<footer><button type="button" onClick={()=>{try{localStorage.removeItem(initiativeKey);localStorage.removeItem(initiativeKey.replace('initiative-formula','initiative-dice'));SetInitiativeDice('');SetInitiativeConfig(false);setRoll('')}catch{SetInitiativeError('No se pudo restaurar la iniciativa.')}}}>Restaurar base</button><button type="button" onClick={()=>SetInitiativeConfig(false)}>Cancelar</button><button type="submit">Guardar</button></footer></form></div>,document.body)}</div>)}
-              <div className="xb-hud-list">
-                {rows.filter(row=>menu!=='Competencias'||row.name!=='Iniciativa').map((row,index)=>menu==='Tiradas'?<div className="xb-quick-block" key={index}><div className="xb-quick-heading"><strong>{row.name}</strong><button type="button" className="xb-quick-settings" title="Crear versión personalizada con icono" onClick={()=>{D({id:"",name:row.name,attack:String(row.bonus),damage:row.damage||"",description:row.description||""});QE("")}}><Settings size={13}/></button></div><div className="xb-quick-roll-actions"><button className="xb-quick-attack" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span className="xb-action-label">Ataque</span><strong>{signed(row.bonus)}</strong></button>{row.damage&&parseDamage(row.damage)&&<button className="xb-quick-damage" onClick={()=>rollDamage(row.name,row.damage!,row.description)}><span className="xb-action-label">Daño</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={row.damage}/></span></button>}</div></div>:<button key={index} onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span>{row.name}</span><strong>{signed(row.bonus)}</strong></button>)}
+              {menu==='Competencias'||menu==='Salvaciones'?<div className="xb-sheet-checks">
+                {menu==='Competencias'&&<div className="xb-check-caption">Características</div>}
+                <div className="xb-check-grid">{checks.slice(0,6).map(row=>
+                  <button key={row.name} type="button" data-trained={row.rank===1} title={row.rank===undefined?row.name:row.rank?'Con competencia':'Sin competencia'} onClick={()=>void rollDice(row.name,row.bonus,row.description)}>
+                    <span>{row.rank===undefined?'':row.rank?'✓ ':'○ '}{row.name}</span><b>{signed(row.bonus)}</b>
+                  </button>)}</div>
+                {menu==='Competencias'&&<>
+                  <div className="xb-check-caption">Habilidades {!creature&&<span>Competencia {signed(currentProf)}</span>}</div>
+                  {!creature&&<small>○ Sin competencia · ×1 Competencia · ×2 Pericia{checks.some(r=>r.rank===0.5)&&' · ½ Media'}</small>}
+                  {checks.slice(6).map(row=><button key={row.name} type="button" className="xb-check-line" data-rank={row.rank} onClick={()=>void rollDice(row.name,row.bonus,row.description)}>
+                    <b>{row.rank===undefined?'':row.rank===2?'×2':row.rank===1?'×1':row.rank===0.5?'½':'○'}</b>
+                    <span>{row.name}</span><small>{row.stat}</small><strong>{signed(row.bonus)}</strong>
+                  </button>)}
+                  {passive&&<div className="xb-check-caption">Percepción pasiva <b>{10+passive.bonus}</b></div>}
+                </>}
+              </div>:<div className="xb-hud-list">
+                {rows.map((row,index)=><div className="xb-quick-block" key={index}><div className="xb-quick-heading"><strong>{row.name}</strong><button type="button" className="xb-quick-settings" title="Crear versión personalizada con icono" onClick={()=>{D({id:"",name:row.name,attack:String(row.bonus),damage:row.damage||"",description:row.description||""});QE("")}}><Settings size={13}/></button></div><div className="xb-quick-roll-actions"><button className="xb-quick-attack" onClick={()=>void rollDice(row.name,row.bonus,row.description)}><span className="xb-action-label">Ataque</span><strong>{signed(row.bonus)}</strong></button>{row.damage&&parseDamage(row.damage)&&<button className="xb-quick-damage" onClick={()=>rollDamage(row.name,row.damage!,row.description)}><span className="xb-action-label">Daño</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={row.damage}/></span></button>}</div></div>)}
                 {menu==='Tiradas'&&quick.map(q=><div className="xb-quick-block xb-quick-block-custom" key={q.id}><div className="xb-quick-heading">{iconUrl(q.iconPath)&&<img className="xb-action-icon" src={iconUrl(q.iconPath)} alt=""/>}<strong>{q.name}</strong><button type="button" className="xb-quick-settings" title="Configurar tirada" aria-label={`Configurar ${q.name}`} disabled={!!character.character_id&&!shared.canEdit} onClick={()=>editQuick(q)}><Settings size={13}/></button></div>{q.description&&<small>{q.description}</small>}<div className="xb-quick-roll-actions">{q.save?<button className="xb-quick-attack" disabled={!onSaveCast} onClick={()=>{onSaveCast?.({...q.save!,shape:['Cilindro','Emanación'].includes(q.save!.shape)?'Esfera':q.save!.shape,name:q.name,formula:damageFormula(q),caster:character.id,abilityModifiers:data||creature?abilityLabels.map((_,i)=>abilityBonus(String(i))):undefined});setMenu('')}}><span>Salvación {abilityLabels[q.save.attribute]}</span><strong>CD {q.save.dc}</strong></button>:null}{!q.save&&[q.attack].map((formula,i)=>({formula,i})).filter(x=>x.formula.trim()).map(({formula,i},_,all)=>{const attackRoll=i===0?q:{...q,attack:formula,attackAbility:undefined,autoProficiency:false};return <button key={`attack-${i}`} className="xb-quick-attack" onClick={()=>void rollDice(q.name,attackTotal(attackRoll),q.description,attackWithProficiency({...attackRoll,attack:attackFormula(attackRoll)},currentProf),q.iconPath)}><span className="xb-action-label">Ataque{all.length>1?` ${i+1}`:''}</span><strong>{attackWithProficiency({...attackRoll,attack:attackFormula(attackRoll)},currentProf).trim().replace(/^(?=\d)/,"+")}</strong></button>})}{!q.save&&[damageFormula(q),...(q.extraDamage??[])].filter(v=>v.trim()).map((formula,i,all)=><button key={i} className="xb-quick-damage" onClick={()=>rollDamage(q.name,formula,q.description,undefined,q.iconPath)}><span className="xb-action-label">Daño{all.length>1?` ${i+1}`:''}</span><span className="xb-action-value xb-action-value-damage"><DamageExpression formula={formula}/></span></button>)}</div></div>)}
-              </div>
+              </div>}
               {menu==='Tiradas'&&draft&&(!character.character_id||shared.canEdit)&&<QuickRollEditor key={draft.id||'new'} initial={draft} abilityBonus={abilityBonus} proficiency={currentProf} available={!!data||!!creature} onSave={async saved=>{if(character.character_id){await writeCharacterRoll(db,character.character_id,saved.id,{...shared.rows.find(a=>a.id===saved.id),...rollAction(saved)});D(null);QE('');return;}const latest:QuickRoll[]=JSON.parse(localStorage.getItem(key)||'[]');const merged=new Map([...quick,...latest].map(q=>[q.id,q]));merged.set(saved.id,saved);const next=[...merged.values()];if(character&&isCreature(character.id)){const {error}=await db.rpc('exodo_creature_actions',{c:character.id,actions_data:next});if(error)throw Error(error.message);}if(!persist(next,true))throw Error('No se pudo guardar en el navegador');window.dispatchEvent(new Event('exodo-creature-sync'));D(null);QE('')}} onClose={()=>{D(null);QE('')}} onDelete={deleteQuick}/>}
               {character.character_id&&menu==='Tiradas'&&shared.error&&<p role="alert">{shared.error}</p>}{character.character_id&&menu==='Tiradas'&&!shared.ready&&!shared.error&&<small>Cargando tiradas…</small>}{!rows.length&&!quick.length&&(!character.character_id||shared.ready) && <small>No hay tiradas disponibles.</small>}
               {quickError&&<p role="alert">{quickError}</p>}{roll && <p role="status">{roll}</p>}

@@ -1,0 +1,13 @@
+.pj-stats{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;font:500 12px/1.55 system-ui;font-variant-numeric:tabular-nums}
+.pj-stats>span{white-space:nowrap}
+.pj-stats b{color:var(--n-light,#d3efff)}
+.ch-rank .pj-stats{margin-top:4px}
+.ch-rank .pj-equipment{text-align:right;font-variant-numeric:tabular-nums}
+.ch-rank .pj-equipment small{font:500 11px/1.6 system-ui}
+.eco-row .pj-account{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;border-top:1px solid var(--ice-line);padding:6px 0;margin-top:5px;color:var(--ice-text);text-align:left}
+.pj-account>span:first-child{overflow-wrap:anywhere;min-width:8rem}
+@media(max-width:600px){
+ .ch-module .ch-rank{flex-wrap:wrap;gap:6px}
+ .ch-module .ch-rank .pj-equipment{flex-basis:100%;display:flex;justify-content:space-between;border-top:1px solid var(--ice-line);padding-top:4px}
+ .economy .eco-row:has(.pj-account){display:flex;flex-direction:column;align-items:stretch}
+}

@@ -1,0 +1,15 @@
+.xb-chat-unified .ex-waits{flex:none;max-height:26%;overflow:auto;display:grid;gap:5px;--die:#c3e7ff}
+html[data-ex-theme=night] .ex-waits{--die:#d0a5ff}
+html[data-ex-theme=classic] .ex-waits{--die:#eac47f}
+.ex-waits>div{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#070708ee;border:1px solid color-mix(in srgb,var(--die) 36%,transparent);border-radius:10px;animation:ex-wait-in .16s .09s backwards}
+.ex-waits strong,.ex-waits small{display:block;overflow-wrap:anywhere}
+.ex-waits strong{font:600 13px/1.3 system-ui;color:#fff}
+.ex-waits small{font:500 11px/1.5 system-ui;color:var(--die)}
+.ex-dice{display:flex;gap:2px;color:var(--die);padding:3px 0}
+.ex-dice i{font:23px/1 "Segoe UI Symbol",sans-serif;animation:ex-toss 1s ease-in-out infinite}
+.ex-dice i:before{content:"⚂";animation:ex-faces .85s steps(1) infinite}
+.ex-dice i+i,.ex-dice i+i:before{animation-delay:-.38s}
+@keyframes ex-faces{0%{content:"⚄"}20%{content:"⚁"}40%{content:"⚅"}60%{content:"⚀"}80%{content:"⚃"}}
+@keyframes ex-toss{0%,100%{transform:rotate(-12deg)}50%{transform:translateY(-4px) rotate(20deg)}}
+@keyframes ex-wait-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ex-dice i,.ex-dice i:before,.ex-waits>div{animation:none}}

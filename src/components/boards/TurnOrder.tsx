@@ -14,7 +14,7 @@ function useTurns({boardId,sessionId}:Props){
 export function TurnControl(props:Props){const {state,error,busy,action}=useTurns(props);return <><button disabled={busy} onClick={()=>void action(state?.active?'end':'start')}>{state?.active?'Finalizar turnos':'Iniciar turnos'}</button>{error&&<small title={error}>Error turnos</small>}</>}
 export default function TurnOrder(props:Props){
  const {state,error,busy,action}=useTurns(props);
- const [position,P]=useState({x:110,y:85});
+ const [position,P]=useState({x:typeof window!=='undefined' && window.innerWidth>=800?178:58,y:85});
  const panel=useRef<HTMLElement|null>(null);
  const drag=useRef<{id:number;dx:number;dy:number}|null>(null);
  function clamp(x:number,y:number){const w=panel.current?.offsetWidth??220;return {x:Math.max(0,Math.min(x,window.innerWidth-w)),y:Math.max(0,Math.min(y,window.innerHeight-44))};}
