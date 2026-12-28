@@ -134,7 +134,7 @@ export default function Boards({communityId,userId,initialBoardId,onExit}:{commu
    try{
     const [maps,pieces,actors]=await Promise.all([
      db.from('exodo_board_pages').select('id').eq('map_path',asset.path).limit(1),
-     db.from('exodo_board_pages').select('id').contains('pieces',[{image_path:asset.path}]).limit(1),
+     db.from('exodo_board_pages').select('id').filter('pieces','cs',JSON.stringify([{image_path:asset.path}])).limit(1),
      db.from('exodo_board_characters').select('id').eq('token_path',asset.path).limit(1)
     ]);
     for(const check of [maps,pieces,actors]){
