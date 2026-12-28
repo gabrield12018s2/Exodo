@@ -317,8 +317,8 @@
 .xb-quick-form-modal hr{border:0;border-top:1px solid #232323;margin:0}
 .xb-quick-form-modal .xb-type-symbol svg{filter:none}
 
-/* El tamaño del mapa lo determina la pieza, incluso con los controles visibles. */
-.xb-full .xb-world .xb-piece.xb-image-piece:not(.tokens) > img {
+/* El tamaño de la imagen lo determina la pieza en las tres capas, incluso con los controles visibles. */
+.xb-full .xb-world .xb-piece.xb-image-piece > img {
   position: absolute;
   inset: 0;
   display: block;
