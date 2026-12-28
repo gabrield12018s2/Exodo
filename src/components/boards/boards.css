@@ -333,3 +333,12 @@
   object-position: center;
   pointer-events: none;
 }
+
+.xb-dm-board .xb-files .xb-assets article{position:relative}
+.xb-dm-board .xb-files .xb-assets article>img{display:block;object-fit:contain}
+.xb-dm-board .xb-files .xb-assets article>button.xb-remove-file{
+ position:absolute;right:3px;top:3px;display:grid;place-items:center;
+ width:25px;height:25px;min-height:0;padding:0;border:1px solid #ffffff55;
+ background:#050505dc;color:#fff;border-radius:6px;cursor:pointer
+}
+.xb-dm-board .xb-files .xb-assets article>button.xb-remove-file:is(:hover,:focus-visible){background:#802634;color:white}
