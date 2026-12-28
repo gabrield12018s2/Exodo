@@ -24,7 +24,7 @@ import {useBoardVisuals,TokenVitals} from './BoardVitals';
 type Piece={showName?:boolean;board_character_id?:string;id:string;name:string;layer:'map'|'tokens';x:number;y:number;width?:number;height?:number;rotation?:number;image_path?:string};
 type Snapshot={id:string;name:string;cols:number;rows:number;grid:number;grid_color:string;grid_opacity:number;grid_visible:boolean;grid_feet:number;map_path:string|null;pieces:Piece[]};
 type Session={id:string;name:string};
-export default function LiveBoards({communityId,userId,initialSession,onExit}:{communityId:string;userId:string;initialSession?:Session;onExit?:()=>void}){
+export default function LiveBoards({communityId,userId,initialSession,onExit,dmId}:{dmId?:string;communityId:string;userId:string;initialSession?:Session;onExit?:()=>void}){
  const [cast,SC]=useState<SaveCast|null>(null),[aim,SA]=useState<{x:number;y:number}|null>(null),[direction,SD]=useState(0);const castAnchor=useRef<{x:number;y:number}|null>(null);const castRequest=useRef(''),castBusy=useRef(false);
  const [castConfirm,CC]=useState<{q:{x:number;y:number};cast:SaveCast;direction:number;pageId:string}|null>(null);
  const [selectedVital,SV]=useState('');
@@ -34,7 +34,7 @@ export default function LiveBoards({communityId,userId,initialSession,onExit}:{c
  const sharedCursor=useSharedCursor(userId,page?.id,session?.id);
  const sharedCast=useSharedCastArea(userId,page?.id,session?.id);
  const sharedMovement=useSharedMovement(userId,page?.id,session?.id);
- const annotations=useBoardAnnotations(db,page?.id,session?.id,userId,false,(page?.cols??0)*(page?.grid??50),(page?.rows??0)*(page?.grid??50));
+ const annotations=useBoardAnnotations(db,page?.id,session?.id,userId,false,(page?.cols??0)*(page?.grid??50),(page?.rows??0)*(page?.grid??50),false,dmId);
  useEffect(()=>{sharedCast.update(cast,aim,direction,annotations.color,!!castAnchor.current)},[cast,aim,direction,annotations.color,castConfirm,page?.id,session?.id]);
  const [linkError,LE]=useState('');
  const [links,LINK]=useState<{page:string;ids:Record<string,string>;players:string[];roster:BoardCharacter[]}|null>(null);

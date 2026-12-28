@@ -26,3 +26,6 @@
 .xb-private-menu .xb-ruler-palette button{position:relative;aspect-ratio:1;border:1px solid #fff4;border-radius:4px;cursor:pointer}
 .xb-private-menu button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
 .xb-private-menu .xb-ruler-shapes button{display:flex;align-items:center;padding:7px;gap:5px;background:#fff1;color:white;border:1px solid #fff3;border-radius:5px;cursor:pointer}
+
+.xb-pin-note>button{justify-content:center;gap:6px}
+.xb-map-marker svg circle{fill:#eee}
