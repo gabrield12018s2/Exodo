@@ -149,6 +149,7 @@ interface CommunityAppProps {
 // COMPONENTE PRINCIPAL
 // ==================================================
 
+const ownerSections=[['owner-restrictions','Restricciones'],['owner-bank','Banco'],['owner-shops','Tiendas']];
 export default function CommunityApp({
   user,
   community: initialCommunity,
@@ -193,7 +194,6 @@ export default function CommunityApp({
     } catch(e) {if(sheetScope.current===scope)setSheetListError(e&&typeof e==='object'&&'message' in e?String(e.message):'No se pudieron cargar las hojas.');}
   }
   useEffect(()=>{sheetScope.current=sheetScopeKey;setMySheets([]);setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSheetFolderClosed(false);setSheetListError("");void refreshMySheets();return()=>{sheetScope.current="";};},[sheetScopeKey]);
-  useEffect(()=>{const params=new URLSearchParams(window.location.search);const id=params.get('personaje');if(!id||params.get('community')!==community.id)return;let alive=true;void listCharacters(community.id).then(rows=>{if(!alive)return;const c=rows.find(x=>x.id===id&&!x.is_archived);if(c){setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(c);setSheetFolderClosed(false);}else setSheetListError('No se encontró la hoja solicitada.');}).catch(()=>{if(alive)setSheetListError('No se pudo abrir la hoja solicitada.');});return()=>{alive=false};},[community.id]);
   function openSheet(c:Character){setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(c);setSheetFolderClosed(false);void refreshMySheets();if(window.innerWidth<=500)setSidebarOpen(false);}
   const [collapsedCategories, setCollapsedCategories] =
     useState<string[]>([]);
@@ -302,7 +302,29 @@ export default function CommunityApp({
           channelData[0] ||
           null;
 
-        setSelectedChannel(defaultChannel);
+        const params=new URLSearchParams(window.location.search);
+        const same=params.get('community')===community.id;
+        const id=same?params.get('canal'):null;
+        let restored=channelData.find(c=>c.id===id&&c.type!=='inventory');
+        const shop=channelData.find(c=>c.type==='general_shop'&&(id===c.id+':common'||id===c.id+':potions'));
+        if(shop&&id)restored={...shop,id,name:id.endsWith(':common')?'Tienda común':'Tienda de pociones'};
+        const ownerName=ownerSections.find(([key])=>key===id)?.[1];
+        if(myRole==='owner'&&id&&ownerName)restored={id,name:ownerName,type:'character_rules',community_id:community.id,category_id:null,description:'',position:0,external_url:null,created_at:'',updated_at:''};
+        setSelectedChannel(restored||defaultChannel);
+        const sheet=same&&params.get('personaje');
+        const board=same&&params.get('tablero');
+        if(sheet&&myRole){
+          try{
+            const rows=await listCharacters(community.id);
+            if(!active)return;
+            const found=rows.find(x=>x.id===sheet&&!x.is_archived);
+            if(found)setActiveSheet(found);
+            else setSheetListError('No se encontró la hoja solicitada.');
+          }catch{if(active)setSheetListError('No se pudo abrir la hoja solicitada.')}
+        }else if(board&&myRole&&channelData.some(c=>c.type==='missions')){
+          setBoardId(board==='lista'?null:board);
+          setBoardsOpen(true);
+        }
 
       } catch (err: unknown) {
         if (!active) return;
@@ -332,6 +354,18 @@ export default function CommunityApp({
   // MOSTRAR U OCULTAR CATEGORÍAS
   // ==================================================
 
+  const [boardId,setBoardId]=useState<string|null>(null);
+  useEffect(()=>{
+    if(loading||error||!role)return;
+    const url=new URL(window.location.href);
+    const params=url.searchParams;
+    params.set('community',community.id);
+    for(const key of ['canal','personaje','tablero'])params.delete(key);
+    if(boardsOpen||liveBoardsOpen)params.set('tablero',boardId||'lista');
+    else if(activeSheet)params.set('personaje',activeSheet.id);
+    else if(selectedChannel)params.set('canal',selectedChannel.id);
+    if(url.href!==window.location.href)window.history.replaceState(window.history.state,'',url.href);
+  },[loading,error,role,community.id,boardsOpen,liveBoardsOpen,boardId,activeSheet,selectedChannel]);
   function backToSelector() { onBack(); }
   function openSettings(section: Section) { setCommunityMenuOpen(false); setSettingsSection(section); }
   async function refreshSettings() {
@@ -624,7 +658,7 @@ export default function CommunityApp({
 
                 {channels
                   .filter((channel) => channel.type !== "inventory" && !channel.category_id)
-                  .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
+                  .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardId(null);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
 
                 {/* CATEGORÍAS PERSONALIZADAS */}
 
@@ -669,7 +703,7 @@ export default function CommunityApp({
                               channel.type !== "inventory" && channel.category_id ===
                               category.id
                           )
-                          .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
+                          .map(channel=><div key={channel.id}>{renderChannel(channel)}{channel.type==="missions"&&role&&<button className={`channel ${boardsOpen?"selected":""}`} onClick={()=>{setLiveBoardsOpen(false);setBoardId(null);setBoardsOpen(true);setActiveSheet(null);if(window.innerWidth<=500)setSidebarOpen(false);}}><Map size={17}/><span>Tableros</span></button>}</div>)}
 
                       {dragging?.kind === "channel" && !collapsed && <div className="navigation-drop-zone" data-drop={dropMark === `end-${category.id}` ? "inside" : undefined} onDragOver={e => hoverDrop(e, `end-${category.id}`)} onDrop={e => dropChannel(e, category.id)}>Mover al final</div>}
 
@@ -677,7 +711,7 @@ export default function CommunityApp({
                   );
                 })}
 
-                {role==='owner'&&<div className="channel-group"><div className="group-title">PROPIETARIO</div>{[['owner-restrictions','Restricciones'],['owner-bank','Banco'],['owner-shops','Tiendas']].map(([id,name])=><button key={id} className={`channel ${!activeSheet&&!boardsOpen&&selectedChannel?.id===id?'selected':''}`} onClick={()=>{setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSelectedChannel({id,name,type:'character_rules',community_id:community.id,category_id:null,description:'',position:0,external_url:null,created_at:'',updated_at:''});if(window.innerWidth<=500)setSidebarOpen(false)}}><Shield size={17}/><span>{name}</span></button>)}</div>}
+                {role==='owner'&&<div className="channel-group"><div className="group-title">PROPIETARIO</div>{ownerSections.map(([id,name])=><button key={id} className={`channel ${!activeSheet&&!boardsOpen&&selectedChannel?.id===id?'selected':''}`} onClick={()=>{setBoardsOpen(false);setLiveBoardsOpen(false);setActiveSheet(null);setSelectedChannel({id,name,type:'character_rules',community_id:community.id,category_id:null,description:'',position:0,external_url:null,created_at:'',updated_at:''});if(window.innerWidth<=500)setSidebarOpen(false)}}><Shield size={17}/><span>{name}</span></button>)}</div>}
                 <div className="channel-group ex-my-sheets">
                   <button className="group-title category-toggle" onClick={()=>setSheetFolderClosed(v=>!v)} aria-expanded={!sheetFolderClosed}>{sheetFolderClosed?<ChevronRight size={12}/>:<ChevronDown size={12}/>}<span>Mis hojas</span></button>
                   {!sheetFolderClosed&&<>{sheetListError?<button className="channel" onClick={()=>void refreshMySheets()}>Reintentar carga</button>:mySheets.length===0?<small className="ex-sheet-empty">Sin hojas todavía</small>:mySheets.map(c=><button key={c.id} className={`channel ${activeSheet?.id===c.id?'selected':''}`} onClick={()=>openSheet(c)}><ScrollText size={17}/><span>{c.name}</span></button>)}</>}
@@ -772,7 +806,7 @@ export default function CommunityApp({
           </div>
 
         ) : (boardsOpen || liveBoardsOpen) && role ? (
-          <BoardDirectory key={`${community.id}:${user.id}:boards`} communityId={community.id} userId={user.id} role={role} members={members}/>
+          <BoardDirectory initialId={boardId} onNavigate={setBoardId} key={`${community.id}:${user.id}:boards`} communityId={community.id} userId={user.id} role={role} members={members}/>
         ) : activeSheet && role ? (
           <SheetStarter key={`${community.id}:${activeSheet.id}`} characterId={activeSheet.id} communityId={community.id} editable={(activeSheet.user_id===user.id||role==='owner'||role==='admin'||role==='dm')&&!activeSheet.is_archived} staffEdit={role==='owner'||role==='admin'||role==='dm'} characterName={activeSheet.name} imageUrl={activeSheet.image_url} fullPage onCreated={()=>void refreshMySheets()} />
         ) : !selectedChannel ? (
