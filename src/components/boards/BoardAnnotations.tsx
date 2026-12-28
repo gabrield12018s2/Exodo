@@ -39,8 +39,8 @@ const validColor=(value:string)=>/^#[0-9a-f]{6}$/i.test(value);
 const errorText=(e:unknown)=>e&&typeof e==='object'&&'message' in e?String(e.message):String(e);
 
 // One read per page, shared for markers and all token conditions. Realtime invalidation uses the existing board channel.
-export function useBoardAnnotations(db:DB,pageId:string|undefined,sessionId:string|undefined,userId:string,dm:boolean,width:number,height:number){
- const scope=`${pageId??''}:${dm?'dm':sessionId??''}`;
+export function useBoardAnnotations(db:DB,pageId:string|undefined,sessionId:string|undefined,userId:string,dm:boolean,width:number,height:number,privateMode=false){
+ const scope=privateMode?`exodo:dm-pins:${userId}:${pageId}`:`${pageId??''}:${dm?'dm':sessionId??''}`;
  const [record,S]=useState<{scope:string;data:AnnotationData}|null>(null);
  const [error,E]=useState(''),[busy,B]=useState(false);
  const [color,C]=useState('#e6ca88'),[shape,H]=useState<RulerShape>('distance');
@@ -53,10 +53,17 @@ export function useBoardAnnotations(db:DB,pageId:string|undefined,sessionId:stri
  function auraStyle(id:string,cell:number,gridFeet:number){const a=auras[id];if(!a||!validColor(a.color)||!Number.isFinite(a.feet))return undefined;const spread=a.feet*cell/(gridFeet||5);return {position:"absolute" as const,inset:-spread,borderRadius:"50%",border:`1px solid ${a.color}95`,background:`${a.color}22`,pointerEvents:"none" as const,boxSizing:"border-box" as const};}
  const data=record?.scope===scope?record.data:empty;
  const ready=record?.scope===scope;
- useEffect(()=>{try{const c=localStorage.getItem('exodo:marker-color:'+userId);C(c&&validColor(c)?c:'#e6ca88')}catch{C('#e6ca88')}},[userId]);
- function setColor(value:string){if(!validColor(value))return;C(value);try{localStorage.setItem('exodo:marker-color:'+userId,value)}catch{/* optional browser preference */}}
+ useEffect(()=>{try{const c=localStorage.getItem((privateMode?'exodo:dm-pin-color:':'exodo:marker-color:')+userId);C(c&&validColor(c)?c:'#e6ca88')}catch{C('#e6ca88')}},[userId]);
+ function setColor(value:string){if(!validColor(value))return;C(value);try{localStorage.setItem((privateMode?'exodo:dm-pin-color:':'exodo:marker-color:')+userId,value)}catch{/* optional browser preference */}}
  useEffect(()=>{let alive=true,reading=false,queued=false;D(null);E('');
   if(!pageId||(!dm&&!sessionId))return;
+  if(privateMode){
+   function readPins(){
+    try{const markers:Marker[]=JSON.parse(localStorage.getItem(scope)||'[]');S({scope,data:{markers:markers.filter(m=>m.owner_id===userId),effects:{}}})}
+    catch{E('No se pudieron leer los pines privados.')}
+   }
+   readPins();window.addEventListener('storage',readPins);return()=>window.removeEventListener('storage',readPins);
+  }
   async function load(){if(!alive)return;if(writing.current){queued=true;return;}if(reading){queued=true;return;}reading=true;queued=false;const r=revision.current;try{
    const {data,error}=await db.rpc('exodo_annotations_read',{p_page:pageId,p_session:dm?null:sessionId});if(!alive||r!==revision.current)return;
    if(error)throw error;const next:AnnotationData={markers:data?.markers??[],effects:data?.effects??{}};S(old=>sameData(old,{scope,data:next}));E('');
@@ -71,33 +78,44 @@ export function useBoardAnnotations(db:DB,pageId:string|undefined,sessionId:stri
  }
  function clamp(p:Point){return {x:Math.max(0,Math.min(width,p.x)),y:Math.max(0,Math.min(height,p.y))};}
  function canEdit(marker:Marker){return dm||marker.owner_id===userId;}
- async function saveMarker(marker:Marker,remove=false){const next={...marker,...clamp(marker),label:marker.label.trim().slice(0,80)};return write(()=>db.rpc('exodo_marker_write',{p_page:pageId,p_session:dm?null:sessionId,p_id:next.id,p_x:next.x,p_y:next.y,p_label:next.label,p_color:next.color,p_remove:remove}),old=>({...old,markers:remove?old.markers.filter(m=>m.id!==next.id):[...old.markers.filter(m=>m.id!==next.id),next]}));}
+ function storePrivate(markers:Marker[]){
+  if(!privateMode||!ready||currentScope.current!==scope)return false;
+  try{localStorage.setItem(scope,JSON.stringify(markers));S({scope,data:{markers,effects:{}}});E('');return true}
+  catch{E('No se pudo guardar el pin privado en este navegador.');return false}
+ }
+ async function saveMarker(marker:Marker,remove=false){const next={...marker,...clamp(marker),label:marker.label.trim().slice(0,80)};if(privateMode){const rest=data.markers.filter(m=>m.id!==next.id);return storePrivate(remove?rest:[...rest,next])}
+ return write(()=>db.rpc('exodo_marker_write',{p_page:pageId,p_session:dm?null:sessionId,p_id:next.id,p_x:next.x,p_y:next.y,p_label:next.label,p_color:next.color,p_remove:remove}),old=>({...old,markers:remove?old.markers.filter(m=>m.id!==next.id):[...old.markers.filter(m=>m.id!==next.id),next]}));}
  function addMarker(p:Point){if(p.x<0||p.y<0||p.x>width||p.y>height||!Number.isFinite(p.x)||!Number.isFinite(p.y))return;void saveMarker({...p,id:crypto.randomUUID(),owner_id:userId,label:'',color});}
  function editMarker(marker:Marker,anchor:DOMRect){D({scope,kind:'marker',marker,anchor})}
  const mine=data.markers.filter(m=>m.owner_id===userId);
  async function clearMine(){
    if(!mine.length||!window.confirm('¿Eliminar todos tus pines de esta página?'))return;
+   if(privateMode){storePrivate([]);return}
    for(const marker of mine){
      if(currentScope.current!==scope||!await saveMarker(marker,true))break;
    }
  }
  function editToken(id:string,name:string){D({scope,kind:'effects',id,name})}
  async function saveEffects(id:string,effects:StatusId[]){return write(()=>db.rpc('exodo_token_effects_write',{p_page:pageId,p_session:dm?null:sessionId,p_piece:id,p_effects:effects}),old=>({...old,effects:{...old.effects,[id]:effects}}));}
- return {mine,clearMine,data,auras,saveAura,auraStyle,ready,busy,error,color,setColor,shape,setShape:H,addMarker,saveMarker,canEdit,editMarker,editToken,saveEffects,dialog:dialog?.scope===scope?dialog:null,closeDialog:()=>D(null),width,height};
+ return {privateMode,mine,clearMine,data,auras,saveAura,auraStyle,ready,busy,error,color,setColor,shape,setShape:H,addMarker,saveMarker,canEdit,editMarker,editToken,saveEffects,dialog:dialog?.scope===scope?dialog:null,closeDialog:()=>D(null),width,height};
 }
 type AnnotationController=ReturnType<typeof useBoardAnnotations>;
 const rulerColors=['#e6ca88','#ffffff','#ef5350','#ff9800','#f5df45','#75c75c','#2bc4b6','#54a5ff','#836cf0','#dc76dd','#a76a42','#555555'];
 export function PinControl({active,onToggle,controller:c}:{active:boolean;onToggle:(enabled:boolean)=>void;controller:AnnotationController}){
+ const anchor=useRef<HTMLButtonElement>(null);const popup=useRef<HTMLDivElement>(null);
  const [open,O]=useState(false);const root=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(!open)return;function outside(e:PointerEvent){if(!root.current?.contains(e.target as Node))O(false)}function key(e:KeyboardEvent){if(e.key==='Escape')O(false)}document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key)}},[open]);
+ useEffect(()=>{if(!open)return;function outside(e:PointerEvent){if(!root.current?.contains(e.target as Node)&&!anchor.current?.contains(e.target as Node)&&!popup.current?.contains(e.target as Node))O(false)}function key(e:KeyboardEvent){if(e.key==='Escape')O(false)}document.addEventListener('pointerdown',outside);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',key)}},[open]);
 
- return <div className="xb-ruler-options" ref={root}>
- <button type="button" className={active?'active':''} aria-expanded={open} title="Pines" onClick={()=>{O(!open);onToggle(!open)}}><span className="xb-hex-face" aria-hidden="true"><MapPin/></span><span className="xb-tool-name">Pines</span></button>
- {open&&<div className="xb-ruler-flyout xb-pin-menu">
+ const rect=open?(anchor.current??root.current)?.getBoundingClientRect():null;
+ const menu=open&&<div ref={popup} className="xb-ruler-flyout xb-pin-menu" style={c.privateMode&&rect?{position:'fixed',left:Math.max(4,rect.left-265),top:Math.max(6,Math.min(rect.top,window.innerHeight-210)),zIndex:10055}:undefined}>
+ {c.privateMode&&<strong>DM · Pines privados</strong>}
  <small>Color del pin</small><div className="xb-ruler-palette">{rulerColors.map(color=><button key={color} type="button" aria-label={color} aria-pressed={c.color===color} onClick={()=>c.setColor(color)}><span style={{display:'block',width:'100%',height:'100%',borderRadius:3,backgroundColor:color}}/></button>)}</div>
  <div className="xb-ruler-shapes">
- <button type="button" disabled={!c.ready||c.busy||!c.mine.length} onClick={()=>{O(false);onToggle(false);void c.clearMine()}}><Trash2 size={16}/>Eliminar todos mis pines</button>
- </div></div>}</div>
+ <button type="button" disabled={!c.ready||c.busy||!c.mine.length} onClick={()=>{O(false);onToggle(false);void c.clearMine()}}><Trash2 size={16}/>{c.privateMode?'Eliminar mis pines DM':'Eliminar todos mis pines'}</button>
+ </div></div>;
+ if(c.privateMode)return <><button ref={anchor} type="button" title="Pines privados del DM" aria-pressed={active} aria-expanded={open} className={active?'active':''} onClick={()=>{O(!open);onToggle(!open)}}><small>DM</small><MapPin size={18}/></button>{open&&createPortal(<div className="xb-private-menu">{menu}</div>,document.body)}</>;
+ return <div className="xb-ruler-options" ref={root}>
+ <button type="button" className={active?'active':''} aria-expanded={open} title="Pines" onClick={()=>{O(!open);onToggle(!open)}}><span className="xb-hex-face" aria-hidden="true"><MapPin/></span><span className="xb-tool-name">Pines</span></button>{menu}</div>
 }
 export function PieceName({name,rotation=0,zoom}:{name:string;rotation?:number;zoom:number}){
  return <span className="xb-piece-label" style={{transform:`rotate(${-rotation}deg)`}}><span style={{transform:`translateX(-50%) scale(${1/zoom})`}}>{name}</span></span>
@@ -129,7 +147,7 @@ export function markerVisible(p:Point,width:number,height:number,fog:{full:boole
 function MapMarker({marker,zoom,controller,disabled}:{marker:Marker;zoom:number;controller:AnnotationController;disabled:boolean}){
  const [preview,P]=useState<Point|null>(null),start=useRef<{clientX:number;clientY:number;position:Point}|null>(null);
  const editable=controller.canEdit(marker),position=preview??marker;
- return <button type="button" className="xb-map-marker" title={marker.label||'Marcador'} aria-label={marker.label||'Marcador del mapa'} style={{left:position.x,top:position.y,width:28/zoom,height:28/zoom,borderWidth:0,pointerEvents:disabled?'none':'auto',cursor:editable?'grab':'pointer'}} onPointerDown={e=>{if(e.button===1)return;e.stopPropagation();if(e.button!==0||controller.busy)return;if(!editable){controller.editMarker(marker,e.currentTarget.getBoundingClientRect());return;}e.preventDefault();start.current={clientX:e.clientX,clientY:e.clientY,position:{x:marker.x,y:marker.y}};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(!start.current)return;e.stopPropagation();const s=start.current;P({x:Math.max(0,Math.min(controller.width,s.position.x+(e.clientX-s.clientX)/zoom)),y:Math.max(0,Math.min(controller.height,s.position.y+(e.clientY-s.clientY)/zoom))})}} onPointerUp={e=>{if(!start.current)return;e.stopPropagation();const s=start.current;start.current=null;P(null);if(Math.hypot(e.clientX-s.clientX,e.clientY-s.clientY)>3){void controller.saveMarker({...marker,x:s.position.x+(e.clientX-s.clientX)/zoom,y:s.position.y+(e.clientY-s.clientY)/zoom});}else controller.editMarker(marker,e.currentTarget.getBoundingClientRect())}} onPointerCancel={()=>{start.current=null;P(null)}} onContextMenu={e=>{e.preventDefault();e.stopPropagation();controller.editMarker(marker,e.currentTarget.getBoundingClientRect())}}><MapPin size="100%" fill={marker.color} color="#161616" strokeWidth={1.4}/></button>;
+ return <button type="button" className="xb-map-marker" title={marker.label||'Marcador'} aria-label={marker.label||'Marcador del mapa'} style={{left:position.x,top:position.y,width:28/zoom,height:28/zoom,borderWidth:0,pointerEvents:disabled?'none':'auto',cursor:editable?'grab':'pointer'}} onPointerDown={e=>{if(e.button===1)return;e.stopPropagation();if(e.button!==0||controller.busy)return;if(!editable){controller.editMarker(marker,e.currentTarget.getBoundingClientRect());return;}e.preventDefault();start.current={clientX:e.clientX,clientY:e.clientY,position:{x:marker.x,y:marker.y}};e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(!start.current)return;e.stopPropagation();const s=start.current;P({x:Math.max(0,Math.min(controller.width,s.position.x+(e.clientX-s.clientX)/zoom)),y:Math.max(0,Math.min(controller.height,s.position.y+(e.clientY-s.clientY)/zoom))})}} onPointerUp={e=>{if(!start.current)return;e.stopPropagation();const s=start.current;start.current=null;P(null);if(Math.hypot(e.clientX-s.clientX,e.clientY-s.clientY)>3){void controller.saveMarker({...marker,x:s.position.x+(e.clientX-s.clientX)/zoom,y:s.position.y+(e.clientY-s.clientY)/zoom});}else controller.editMarker(marker,e.currentTarget.getBoundingClientRect())}} onPointerCancel={()=>{start.current=null;P(null)}} onContextMenu={e=>{e.preventDefault();e.stopPropagation();controller.editMarker(marker,e.currentTarget.getBoundingClientRect())}}>{controller.privateMode&&<span style={{position:"absolute",bottom:"96%",fontSize:11/zoom,fontWeight:800,color:"white",textShadow:"0 1px 3px black",pointerEvents:"none"}}>DM</span>}<MapPin size="100%" fill={marker.color} color="#161616" strokeWidth={1.4}/></button>;
 }
 export function MapMarkers({controller,zoom,disabled,visible}:{controller:AnnotationController;zoom:number;disabled?:boolean;visible?:(p:Point)=>boolean}){return <>{controller.data.markers.filter(m=>!visible||visible(m)).map(m=><MapMarker key={m.id} marker={m} zoom={zoom} controller={controller} disabled={!!disabled}/>)}</>}
 export function TokenEffects({effects}:{effects?:StatusId[]}){if(!effects?.length)return null;return <><div className="xb-token-effects" aria-label="Efectos del token">{statuses.filter(s=>s.id!=='dead'&&effects.includes(s.id)).map(({id,label,Icon,color})=><span key={id} title={label} aria-label={label} style={{color}}><Icon size="100%" strokeWidth={2.4}/></span>)}</div>{effects.includes('dead')&&<svg className="xb-token-dead" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Muerto"><path d="M5 5L50 44L95 5L56 50L95 95L50 56L5 95L44 50Z" fill="#72151f" stroke="#26070b" strokeWidth="1.4" strokeLinejoin="miter"/><path d="M12 12L50 47L88 12L53 50L88 88L50 53L12 88L47 50Z" fill="#a42b35" opacity=".85"/></svg>}</>}
