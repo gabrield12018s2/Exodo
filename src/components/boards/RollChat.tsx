@@ -24,7 +24,31 @@ function parseFree(formula:string){
 }
 function freeRoll(body:string):FreeRoll|null{const formula=body.replace(/\s/g,'').toLowerCase(),p=parseFree(formula);if(!p)return null;const {repeat,groups,bonus,mode}=p;const results=Array.from({length:repeat},()=>{const dice=groups.flatMap(g=>Array.from({length:g.count},()=>1+Math.floor(Math.random()*g.sides)));return {dice,total:(mode==='v'?Math.max(...dice):mode==='d'?Math.min(...dice):dice.reduce((a,b)=>a+b,0))+bonus}});return {formula,...results[0],bonus,...(mode?{mode}:{}),...(repeat>1?{results}:{})};}
 function freeRollText(r:FreeRoll){return (r.results??[r]).map((x,i)=>`${r.results?`${i+1}. `:''}[${x.dice.join(', ')}]${r.mode==='v'?' ventaja':r.mode==='d'?' desventaja':''} = ${x.total}`).join(' · ')}
-function DiceCard({title,formula,results,bonus=0,mode}:{title:string;formula:string;results:{dice:number[];total:number}[];bonus?:number;mode?:string}){return <div style={{display:'grid',gap:5,background:'#17191e',border:'1px solid #ffffff15',borderRadius:5,padding:7}}><small style={{color:'#ffffff'}}>{title} · {formula}</small>{results.map((r,i)=>{const chosen=mode==='v'?r.dice.indexOf(Math.max(...r.dice)):mode==='d'?r.dice.indexOf(Math.min(...r.dice)):-1;return <div key={i} style={{display:'flex',alignItems:'center',gap:6,borderTop:'1px solid #ffffff14',paddingTop:5}}>{results.length>1&&<small style={{color:'#999',minWidth:19}}>#{i+1}</small>}<div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:4,flex:1,minWidth:0}}>{r.dice.map((n,j)=><span key={j} style={{padding:'2px 5px',border:'1px solid #ffffff24',borderRadius:4,opacity:chosen>=0&&chosen!==j ? 0.45 : 1,textDecoration:chosen>=0&&chosen!==j?'line-through':'none'}}>{n}</span>)}{bonus!==0&&<small>{bonus>0?'+':''}{bonus}</small>}</div><strong style={{fontSize:19,color:'#ffffff',flexShrink:0}}>{r.total}</strong></div>})}</div>}
+function groupDice(formula:string,dice:number[]){
+ const parsed=parseFree(formula.replace(/\s/g,'').toLowerCase());
+ if(!parsed||parsed.groups.reduce((sum,g)=>sum+g.count,0)!==dice.length)
+  return [{label:'Dados',values:dice,offset:0}];
+ let offset=0;
+ return parsed.groups.map(({count,sides})=>{
+  const start=offset;
+  offset+=count;
+  return {label:count+'d'+sides,values:dice.slice(start,offset),offset:start};
+ });
+}
+function DiceCard({title,formula,results,bonus=0,mode}:{title:string;formula:string;results:{dice:number[];total:number}[];bonus?:number;mode?:string}){return <div style={{display:'grid',gap:5,background:'#17191e',border:'1px solid #ffffff15',borderRadius:5,padding:7}}><small style={{color:'#ffffff'}}>{title} · {formula}</small>{results.map((r,i)=>{const chosen=mode==='v'?r.dice.indexOf(Math.max(...r.dice)):mode==='d'?r.dice.indexOf(Math.min(...r.dice)):-1;return <div key={i} style={{display:'flex',alignItems:'center',gap:6,borderTop:'1px solid #ffffff14',paddingTop:5}}>{results.length>1&&<small style={{color:'#999',minWidth:19}}>#{i+1}</small>}<div style={{display:'grid',gap:5,flex:1,minWidth:0}}>
+ {groupDice(formula,r.dice).map(({label,values,offset},_k,groups)=>
+  <div key={offset} style={{display:'flex',alignItems:'center',gap:5,minWidth:0}}>
+   <small style={{fontWeight:700,minWidth:32}}>{label}</small>
+   <div style={{display:'flex',flexWrap:'wrap',gap:3,flex:1,minWidth:0}}>
+    {values.map((n,j)=>{
+     const discarded=chosen>=0&&chosen!==offset+j;
+     return <span key={j} title={label+' · Dado '+(j+1)+' de '+values.length+(discarded?' · Descartado':'')} style={{padding:'2px 4px',border:'1px solid #ffffff30',borderRadius:4,opacity:discarded?0.45:1,textDecoration:discarded?'line-through':'none'}}>{n}</span>
+    })}
+   </div>
+   {chosen<0&&groups.length>1&&<small title="Subtotal" style={{fontWeight:700}}>= {values.reduce((sum,n)=>sum+n,0)}</small>}
+  </div>)}
+ {bonus!==0&&<small>Mod. {bonus>0?'+':''}{bonus}</small>}
+ </div><strong title="Total" style={{borderLeft:'1px solid #ffffff26',paddingLeft:7,fontSize:19,color:'#ffffff',flexShrink:0}}>{r.total}</strong></div>})}</div>}
 function InitiativeBreakdown({body}:{body:string}){const m=/^(.*?) · Iniciativa: (\S+) · d20 elegido: (\d+)(.*?) · Modificador: (-?\d+) · Total: (-?\d+)$/.exec(body.trim());if(!m)return null;const groups=[{name:'d20',dice:[Number(m[3])]},...Array.from(m[4].matchAll(/ · (\d+d\d+): \[([\d, ]+)\]/g),g=>({name:g[1],dice:g[2].split(',').map(Number)}))];return <div style={{display:'grid',gap:6,background:'#17191e',border:'1px solid #ffffff20',borderRadius:6,padding:8}}><div style={{display:'flex',alignItems:'center',gap:6,color:'#ffffff'}}><Dices size={15}/><strong style={{flex:1,fontSize:12}}>Iniciativa · {m[1]}</strong><strong style={{fontSize:24,color:'#ffffff'}}>{m[6]}</strong></div><small style={{color:'#aaa'}}>{m[2]}</small><div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',borderTop:'1px solid #ffffff18',paddingTop:6}}>{groups.map((g,i)=><span key={i} style={{display:'inline-flex',alignItems:'center',gap:3}}><small style={{color:'#aaa'}}>{g.name}</small>{g.dice.map((d,j)=><strong key={j} style={{border:'1px solid #ffffff25',borderRadius:4,padding:'2px 5px',color:'#ffffff'}}>{d}</strong>)}</span>)}{Number(m[5])!==0&&<small>Mod. {Number(m[5])>0?'+':''}{m[5]}</small>}</div></div>}
 function InitiativeCard({body}:{body:string}){const m=/^(?:(.*?) · )?Iniciativa: (-?\d+) \(\[([\d,\s]+)\] \+ (-?\d+)\)$/.exec(body.trim());if(!m)return null;const dice=m[3].split(',').map(Number),bonus=Number(m[4]),total=Number(m[2]);const mode=dice.length===2?(total-bonus===Math.max(...dice)?'v':'d'):undefined;return <DiceCard title={m[1]?m[1]+' · Iniciativa':'Iniciativa'} formula={`${dice.length}d20${bonus>=0?'+':''}${bonus}`} results={[{dice,total}]} bonus={bonus} mode={mode}/>}
 function ArchivedDice({body}:{body:string}){const chunks=body.split(' · ');const f=parseFree(chunks[0]);if(!f||chunks.length<2)return null;const results=chunks.slice(1).map(x=>/^(?:\d+\. )?\[([\d, ]+)\](?: ventaja| desventaja)? = (-?\d+)$/.exec(x));if(results.some(x=>!x))return null;return <DiceCard title={f.mode==='v'?'Ventaja':f.mode==='d'?'Desventaja':'Tirada libre'} formula={chunks[0]} results={results.map(x=>({dice:x![1].split(',').map(Number),total:Number(x![2])}))} bonus={f.bonus} mode={f.mode}/>}
