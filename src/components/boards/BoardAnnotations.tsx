@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Circle,Triangle,Ruler,Flame,Snowflake,Skull,EyeOff,Zap,Moon,Heart,Link,Shield,Footprints,Eye,VolumeX,AlertTriangle,Hand,UserRound,Clock,Lock,X,Check,Trash2} from 'lucide-react';
+import {MapPin,Circle,Triangle,Ruler,Flame,Snowflake,Skull,EyeOff,Zap,Moon,Heart,Link,Shield,Footprints,Eye,VolumeX,AlertTriangle,Hand,UserRound,Clock,Lock,X,Check,Trash2} from 'lucide-react';
 import type {createClient} from '@/lib/supabase/client';
 import {pollVisible,sameData} from './boardPerformance';
 import './board-annotations.css';
@@ -80,6 +80,12 @@ export function useBoardAnnotations(db:DB,pageId:string|undefined,sessionId:stri
 }
 type AnnotationController=ReturnType<typeof useBoardAnnotations>;
 const rulerColors=['#e6ca88','#ffffff','#ef5350','#ff9800','#f5df45','#75c75c','#2bc4b6','#54a5ff','#836cf0','#dc76dd','#a76a42','#555555'];
+export function PinControl({active,onToggle,ready}:{active:boolean;onToggle:()=>void;ready:boolean}){
+ return <button type="button" disabled={!ready} className={active?'active':''} aria-pressed={active} title="Pines · Haz clic en el mapa para colocar uno" onClick={onToggle}><span className="xb-hex-face" aria-hidden="true"><MapPin/></span><span className="xb-tool-name">Pines</span></button>
+}
+export function PieceName({name,rotation=0,zoom}:{name:string;rotation?:number;zoom:number}){
+ return <span className="xb-piece-label" style={{transform:`rotate(${-rotation}deg)`}}><span style={{transform:`translateX(-50%) scale(${1/zoom})`}}>{name}</span></span>
+}
 export function RulerControls({shape,setShape,color,setColor,active,onToggle}:{shape:RulerShape;setShape:(v:RulerShape)=>void;color:string;setColor:(v:string)=>void;active:boolean;onToggle:()=>void}){
  const [open,O]=useState(false);const root=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(!active)O(false)},[active]);
