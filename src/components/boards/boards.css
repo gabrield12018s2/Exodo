@@ -343,3 +343,7 @@
  background:#050505dc;color:#fff;border-radius:6px;cursor:pointer
 }
 .xb-dm-board .xb-files .xb-assets article>button.xb-remove-file:is(:hover,:focus-visible){background:#802634;color:white}
+
+/* Resultados de ataque en todos los temas del chat */
+.xb-full .xb-chat-panel .xb-chat-list strong.xb-fumble { color: #ff6262 !important; }
+.xb-full .xb-chat-panel .xb-chat-list strong.xb-critical { color: #60e887 !important; }
