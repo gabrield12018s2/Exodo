@@ -143,3 +143,10 @@ html body .ps-sheet .ps-header-attributes .ps-ability-card :is(.ps-ability-mod,.
 .ps-sheet .ps-ability-section > div:empty {display:none}
 .ps-sheet .ps-ability-section > h5 {display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--n-lilac,currentColor);margin:0 0 2px}
 .ps-sheet .ps-ability-section > h5::after {content:"";height:1px;flex:1;background:currentColor;opacity:.32}
+
+.ps-inv-picker,.ps-inv-picker>div,.ps-inv-picker label{display:grid;gap:6px}
+.ps-inv-picker>div{max-height:180px;overflow:auto}
+.ps-inv-picker :is(input,button){background:var(--n-ink,#152d40);color:var(--n-text,#fff);border:1px solid var(--n-line,#658299);border-radius:6px;text-align:left;padding:9px}
+.ps-inv-picker button small{display:block;color:var(--n-lilac,#c4e7ff);margin-top:3px}
+.ps-inv-picker button:disabled{opacity:.6}
+.ps-inv-picker button:not(:disabled):hover,.ps-inv-picker button[aria-pressed=true]{background:var(--n-action,#365269);border-color:var(--n-light,#c4e7ff)}
