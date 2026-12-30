@@ -3,13 +3,13 @@ type Point={x:number;y:number};
 type Event=PointerEvent<HTMLDivElement>;
 const HOLD_MS=200;
 const DRAG_PX=5;
-type Gesture={page?:string;pointer:number;id?:string|null;pressedAt:number;start:Point;origin:Point;moved:boolean};
+type Gesture={page?:string;pointer:number;pressedAt:number;start:Point;origin:Point;moved:boolean};
 
-export function useRightPan(page:string|undefined,pan:Point,setPan:(p:Point)=>void,menu:(id:string|null|undefined,x:number,y:number)=>void){
+export function useRightPan(page:string|undefined,pan:Point,setPan:(p:Point)=>void){
  const gesture=useRef<Gesture|null>(null);
- function start(e:Event,id?:string|null){
+ function start(e:Event){
   e.preventDefault();
-  gesture.current={page,pressedAt:e.timeStamp,pointer:e.pointerId,id,start:{x:e.clientX,y:e.clientY},origin:pan,moved:false};
+  gesture.current={page,pressedAt:e.timeStamp,pointer:e.pointerId,start:{x:e.clientX,y:e.clientY},origin:pan,moved:false};
   e.currentTarget.setPointerCapture(e.pointerId);
  }
  function apply(e:Event,g:Gesture){
@@ -32,9 +32,6 @@ export function useRightPan(page:string|undefined,pan:Point,setPan:(p:Point)=>vo
   gesture.current=null;
   if(!cancel&&page===g.page){
    apply(e,g);
-   if(g.id&&!g.moved&&e.timeStamp-g.pressedAt<HOLD_MS){
-    menu(g.id,g.start.x,g.start.y);
-   }
   }
   return true;
  }
