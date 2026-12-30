@@ -67,3 +67,44 @@
   .xb-full .xb-chat-compose textarea{font-size:16px!important}
  }
 }
+
+/* Board dialogs mounted under body do not inherit the board's zoom. */
+@media (max-width:600px), (max-width:980px) and (max-height:540px) {
+ body:has(.xb-full) {
+  --dialog-scale:.65;
+ }
+ body:has(.xb-full) :is(.xb-quick-modal-back,.xb-initiative-overlay) {
+  padding:0!important;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+ }
+ body:has(.xb-full) :is(.xb-quick-modal-back>.xb-quick-wide,.xb-initiative-overlay>form, .xb-annotation-dialog,.xb-modal-back:not(.xb-quick-modal-back)>:not(style)) {
+  zoom:var(--dialog-scale)!important;
+  max-width:calc(90vw / var(--dialog-scale))!important;
+  max-height:calc(86dvh / var(--dialog-scale))!important;
+  min-width:0!important;
+  min-height:0!important;
+  box-sizing:border-box;
+ }
+ body:has(.xb-full) .xb-quick-modal-back>.xb-quick-wide {
+  width:min(470px,calc(90vw / var(--dialog-scale)))!important;
+  height:auto!important;
+ }
+ body .xb-quick-modal-back .xb-quick-wide .xb-editor-body {
+  min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;
+  padding:10px 12px!important;gap:9px!important;
+ }
+ body .xb-quick-modal-back .xb-quick-wide :is(.xb-pagehead,.xb-quick-actions){
+  padding:8px 12px!important;flex-shrink:0!important
+ }
+ body .xb-quick-modal-back .xb-quick-wide :is(input,select,textarea,.xb-quick-column,.xb-compact-row){
+  min-width:0!important;max-width:100%!important;box-sizing:border-box
+ }
+ body .xb-quick-modal-back .xb-quick-wide .xb-quick-columns{grid-template-columns:minmax(0,1fr)!important}
+ body .xb-quick-modal-back .xb-quick-wide :is(.xb-ability-picker,.xb-damage-picker){flex-wrap:wrap}
+ body:has(.xb-full) .xb-initiative-overlay>form{overflow:auto}
+ .xb-full>main>nav.xb-tools[data-version] .xb-hud-popup,
+ body:has(.xb-full) .xb-turn-floating {
+  zoom:min(.6,var(--board-scale,.6))!important
+ }
+}
