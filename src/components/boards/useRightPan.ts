@@ -33,5 +33,5 @@ export function useRightPan(page:string|undefined,pan:Point,setPan:(p:Point)=>vo
   }
   return true;
  }
- return {start,move,end};
+ return {start,move,end,isPanning:()=>!!gesture.current};
 }
